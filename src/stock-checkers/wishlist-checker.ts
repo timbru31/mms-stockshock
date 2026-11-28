@@ -2,6 +2,7 @@ import type { Logger } from "winston";
 import type { BrowserManager } from "../core/browser-manager";
 import type { CooldownManager } from "../core/cooldown-manager";
 import type { DatabaseConnection } from "../databases/database-connection";
+import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Product } from "../models/api/product";
 import type { WishlistResponse } from "../models/api/wishlist-response";
 import type { Notifier } from "../models/notifier";
@@ -67,16 +68,7 @@ export class WishlistChecker {
       if (!totalItems) {
         throw new Error("Nothing on wishlist!");
       }
-      let items = await this.productHelper.checkItems(
-        res.body.data?.wishlistItems?.items.map((item) => item.cofrProductAggregate),
-        this.cooldownManager,
-        this.database,
-        this.notifiers,
-        this.store,
-        this.storeConfiguration.check_online_status ?? false,
-        this.storeConfiguration.check_in_assortment ?? true,
-        this.storeConfiguration.cookie_ids ?? [],
-      );
+      let items = await this.checkProducts(res.body.data?.wishlistItems?.items.map((item) => item.cofrProductAggregate));
       basketProducts = new Map([...basketProducts, ...items]);
 
       if (totalItems > this.MAX_ITEMS_PER_QUERY) {
@@ -92,22 +84,26 @@ export class WishlistChecker {
               break;
             }
           } else {
-            items = await this.productHelper.checkItems(
-              innerResponse.body.data?.wishlistItems?.items.map((item) => item.cofrProductAggregate),
-              this.cooldownManager,
-              this.database,
-              this.notifiers,
-              this.store,
-              this.storeConfiguration.check_online_status ?? false,
-              this.storeConfiguration.check_in_assortment ?? true,
-              this.storeConfiguration.cookie_ids ?? [],
-            );
+            items = await this.checkProducts(innerResponse.body.data?.wishlistItems?.items.map((item) => item.cofrProductAggregate));
             basketProducts = new Map([...basketProducts, ...items]);
           }
         }
       }
     }
     return basketProducts;
+  }
+
+  private async checkProducts(products: CofrProductAggregate[] | undefined): Promise<Map<string, Product>> {
+    return this.productHelper.checkItems(
+      products,
+      this.cooldownManager,
+      this.database,
+      this.notifiers,
+      this.store,
+      this.storeConfiguration.check_online_status ?? false,
+      this.storeConfiguration.check_in_assortment ?? true,
+      this.storeConfiguration.cookie_ids ?? [],
+    );
   }
 
   private async performWishlistQuery(offset = this.defaultOffset): Promise<GraphQLResponse<WishlistResponse>> {

@@ -3,6 +3,7 @@ import type { BrowserManager } from "../core/browser-manager";
 import type { CooldownManager } from "../core/cooldown-manager";
 import type { DatabaseConnection } from "../databases/database-connection";
 import type { CategoryResponse } from "../models/api/category-response";
+import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Product } from "../models/api/product";
 import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
@@ -67,16 +68,7 @@ export class CategoryChecker {
       let products = outerCategoryResponse.body.data?.categoryV4.products
         ?.map((item) => item.cofrProductAggregate)
         .filter((item) => !categoryRegExp || categoryRegExp.test(item.cofrCoreFeature?.productName ?? ""));
-      let items = await this.productHelper.checkItems(
-        products,
-        this.cooldownManager,
-        this.database,
-        this.notifiers,
-        this.store,
-        this.storeConfiguration.check_online_status ?? false,
-        this.storeConfiguration.check_in_assortment ?? true,
-        this.storeConfiguration.cookie_ids ?? [],
-      );
+      let items = await this.checkProducts(products);
       basketProducts = new Map([...basketProducts, ...items]);
 
       if (totalPages && !Number.isNaN(totalPages) && totalPages > 1) {
@@ -93,16 +85,7 @@ export class CategoryChecker {
             products = innerCategoryResponse.body.data?.categoryV4.products
               ?.map((item) => item.cofrProductAggregate)
               .filter((item) => !categoryRegExp || categoryRegExp.test(item.cofrCoreFeature?.productName ?? ""));
-            items = await this.productHelper.checkItems(
-              products,
-              this.cooldownManager,
-              this.database,
-              this.notifiers,
-              this.store,
-              this.storeConfiguration.check_online_status ?? false,
-              this.storeConfiguration.check_in_assortment ?? true,
-              this.storeConfiguration.cookie_ids ?? [],
-            );
+            items = await this.checkProducts(products);
             basketProducts = new Map([...basketProducts, ...items]);
           }
         }
@@ -110,6 +93,19 @@ export class CategoryChecker {
     }
 
     return basketProducts;
+  }
+
+  private async checkProducts(products: CofrProductAggregate[] | undefined): Promise<Map<string, Product>> {
+    return this.productHelper.checkItems(
+      products,
+      this.cooldownManager,
+      this.database,
+      this.notifiers,
+      this.store,
+      this.storeConfiguration.check_online_status ?? false,
+      this.storeConfiguration.check_in_assortment ?? true,
+      this.storeConfiguration.cookie_ids ?? [],
+    );
   }
 
   private async performCategoryQuery(category: string, page = this.defaultPage): Promise<GraphQLResponse<CategoryResponse>> {
