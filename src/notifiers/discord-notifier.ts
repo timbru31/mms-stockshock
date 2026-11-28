@@ -1,14 +1,14 @@
-import { format, parseISO } from "date-fns";
-import type { APIEmbedField, TextChannel } from "discord.js";
-import { ActivityType, ChannelType, Client, EmbedBuilder } from "discord.js";
+import type { TextChannel } from "discord.js";
+import { ActivityType, ChannelType, Client } from "discord.js";
 import type { Logger } from "winston";
-import { version } from "../../package.json";
 import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Product } from "../models/api/product";
 import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
 import { ProductHelper } from "../utils/product-helper";
+import { DiscordEmbedFactory, type EmbedSettings } from "./discord-embeds";
+import { decorateMessageWithRoles } from "./discord-message";
 import { noop } from "../utils/utils";
 
 export class DiscordNotifier implements Notifier {
@@ -24,20 +24,14 @@ export class DiscordNotifier implements Notifier {
   private adminRolePing: string | undefined;
   private priceChangeChannel: TextChannel | undefined;
   private priceChangeRolePing: string | undefined;
-  private noCookieEmoji: string | undefined;
-  private readonly checkOnlineStatus: boolean;
-  private readonly checkInAssortment: boolean;
   private readonly announceCookies: boolean = true;
-  private readonly shoppingCartAlerts: boolean = true;
-  private readonly showCookiesAmount: boolean = true;
-  private readonly showThumbnails: boolean = true;
-  private readonly showMagicianLink: boolean = true;
   private readonly store: Store;
   private readonly logger: Logger;
   private readonly productHelper = new ProductHelper();
   private readonly replacements = new Map<string, string>();
+  private readonly embedSettings: EmbedSettings;
+  private readonly embeds: DiscordEmbedFactory;
   private readonly discordBotTimeout = 10000;
-  private readonly zero = 0;
 
   constructor(store: Store, storeConfig: StoreConfiguration, logger: Logger) {
     this.store = store;
@@ -47,12 +41,16 @@ export class DiscordNotifier implements Notifier {
     }, this.discordBotTimeout);
 
     this.announceCookies = storeConfig.announce_cookies ?? true;
-    this.shoppingCartAlerts = storeConfig.shopping_cart_alerts ?? true;
-    this.showCookiesAmount = storeConfig.show_cookies_amount ?? true;
-    this.showMagicianLink = storeConfig.show_magician_link ?? true;
-    this.checkOnlineStatus = storeConfig.check_online_status ?? false;
-    this.checkInAssortment = storeConfig.check_in_assortment ?? true;
-    this.showThumbnails = storeConfig.show_thumbnails ?? false;
+    this.embedSettings = {
+      showMagicianLink: storeConfig.show_magician_link ?? true,
+      showCookiesAmount: storeConfig.show_cookies_amount ?? true,
+      showThumbnails: storeConfig.show_thumbnails ?? false,
+      noCookieEmoji: undefined,
+      shoppingCartAlerts: storeConfig.shopping_cart_alerts ?? true,
+      checkOnlineStatus: storeConfig.check_online_status ?? false,
+      checkInAssortment: storeConfig.check_in_assortment ?? true,
+    };
+    this.embeds = new DiscordEmbedFactory(store, this.productHelper, this.replacements, this.embedSettings);
 
     this.logger = logger;
 
@@ -72,7 +70,7 @@ export class DiscordNotifier implements Notifier {
       const storeName = ` [${this.store.getName()}]`;
 
       const storeEnrichedMessage = [message.slice(0, 2), storeName, message.slice(2)].join("");
-      const decoratedMessage = this.decorateMessageWithRoles(storeEnrichedMessage, this.adminRolePing);
+      const decoratedMessage = decorateMessageWithRoles(storeEnrichedMessage, this.adminRolePing);
       try {
         await this.adminChannel.send(decoratedMessage);
       } catch (e: unknown) {
@@ -86,7 +84,7 @@ export class DiscordNotifier implements Notifier {
     if (this.adminChannel && seconds && seconds > fiveMinutesInSeconds) {
       const precision = 2;
       const minutesFactor = 60;
-      const message = this.decorateMessageWithRoles(
+      const message = decorateMessageWithRoles(
         `💤 [${this.store.getName()}] Too many requests, we need to pause ${(seconds / minutesFactor).toFixed(precision)} minutes... 😴`,
         this.adminRolePing,
       );
@@ -104,7 +102,7 @@ export class DiscordNotifier implements Notifier {
       if (this.announceCookies) {
         rawMessage += `:\n\`${cookies.map((cookie) => `${this.store.baseUrl}?cookie=${cookie}`).join("\n")}\`\n`;
       }
-      const message = this.decorateMessageWithRoles(rawMessage, this.cookieRolePing);
+      const message = decorateMessageWithRoles(rawMessage, this.cookieRolePing);
       if (this.cookieChannel) {
         try {
           await this.cookieChannel.send(message);
@@ -120,78 +118,9 @@ export class DiscordNotifier implements Notifier {
       return;
     }
 
-    const fullAlert = this.productHelper.isProductBuyable(item, this.checkOnlineStatus, this.checkInAssortment);
-    const embed = this.createEmbed(item);
-
-    const price = item.cofrPriceFeature?.price?.amount ?? "0";
-    const currency = item.cofrPriceFeature?.currency ?? "𑿠";
-    embed.addFields([
-      {
-        name: "ProductID",
-        value: item.productId,
-        inline: true,
-      },
-      {
-        name: "Price",
-        value: `${price} ${currency}`,
-        inline: true,
-      },
-    ]);
-    if (this.showMagicianLink) {
-      embed.addFields([
-        {
-          name: "Magician",
-          value: this.productHelper.getProductURL(item, this.store, this.replacements, true),
-        },
-      ]);
-    }
-    if (this.showCookiesAmount) {
-      embed.addFields([
-        {
-          name: "Cookies",
-          value: cookiesAmount ? `${cookiesAmount} 🍪` : (this.noCookieEmoji ?? "👎"),
-          inline: true,
-        },
-      ]);
-    }
-    embed.addFields([
-      {
-        name: "Availability State",
-        value: item.cofrDeliveryFeature?.delivery?.deliveryStatus ?? "UNKNOWN",
-        inline: true,
-      },
-    ]);
-
-    if (this.showThumbnails) {
-      embed.setAuthor({
-        name: this.store.getName(),
-        iconURL: this.store.thumbnail,
-        url: this.productHelper.getProductURL(item, this.store, this.replacements),
-      });
-    }
-    if (item.cofrDeliveryFeature?.delivery?.fulfillmentTime?.earliest && item.cofrDeliveryFeature.delivery.fulfillmentTime.latest) {
-      embed.addFields([
-        {
-          name: "Delivery",
-          value:
-            format(parseISO(item.cofrDeliveryFeature.delivery.fulfillmentTime.earliest), "dd.MM.yyyy") +
-            " - " +
-            format(parseISO(item.cofrDeliveryFeature.delivery.fulfillmentTime.latest), "dd.MM.yyyy"),
-        },
-      ]);
-    }
-    if (fullAlert) {
-      embed.setDescription("🟢 Item **available**");
-      embed.setColor("#7ab05e");
-    } else if (this.productHelper.canProductBeAddedToBasket(item, this.checkOnlineStatus, this.checkInAssortment)) {
-      if (!this.shoppingCartAlerts) {
-        return;
-      }
-      embed.setDescription("🛒 Item **can be added to basket**");
-      embed.setColor("#60696f");
-    } else {
-      embed.setDescription("🟡 Item for **basket parker**");
-      embed.setColor("#fcca62");
+    const embed = this.embeds.createStockEmbed(item, item.productId, cookiesAmount);
+    if (!this.embeds.applyAvailability(embed, item)) {
+      return;
     }
 
     const stockChannelsForItem = this.getChannelsForTitle(item.cofrCoreFeature?.productName ?? "");
@@ -200,7 +129,7 @@ export class DiscordNotifier implements Notifier {
         try {
           await stockChannelForItem.send({
             embeds: [embed],
-            content: this.decorateMessageWithRoles(
+            content: decorateMessageWithRoles(
               `**[${this.store.getShortName()}]** ${item.cofrCoreFeature?.productName ?? ""} now in stock!`,
               await this.getRolePingsForTitle(item.cofrCoreFeature?.productName ?? "", stockChannelForItem),
             ),
@@ -214,56 +143,13 @@ export class DiscordNotifier implements Notifier {
 
   async notifyPriceChange(item?: CofrProductAggregate, oldPrice?: number): Promise<void> {
     if (item?.productId) {
-      const embed = this.createEmbed(item);
-      const currency = item.cofrPriceFeature?.currency ?? "𑿠";
-      const newPrice = item.cofrPriceFeature?.price?.amount ?? this.zero;
-      const delta = oldPrice ? newPrice - oldPrice : newPrice;
-      const percentageFactor = 100;
-      const precision = 2;
-      const deltaPercentage = oldPrice ? ((newPrice - oldPrice) / oldPrice) * percentageFactor : percentageFactor;
-
-      const fields: APIEmbedField[] = [
-        { name: "ProductID", value: item.productId },
-        {
-          name: "Old Price",
-          value: oldPrice ? `${oldPrice} ${currency}` : "New product! 😉",
-          inline: true,
-        },
-        {
-          name: "New Price",
-          value: `${newPrice} ${currency}`,
-          inline: true,
-        },
-        {
-          name: "Store",
-          value: this.store.getName(),
-          inline: true,
-        },
-      ];
-      embed.addFields(fields);
-
-      if (oldPrice) {
-        fields.push({
-          name: "Delta",
-          value: `${delta.toFixed(precision)} ${currency} (${deltaPercentage.toFixed(precision)}%)`,
-          inline: true,
-        });
-      }
-
-      const emoji = oldPrice ? (delta > this.zero ? "⏫" : "⏬") : "🚨";
-      embed.setDescription(oldPrice ? `${emoji} Price change` : `${emoji} New product detected`);
-      embed.setColor(delta > this.zero ? "#c31515" : "#7ab05e");
+      const { embed, message } = this.embeds.createPriceChange(item, item.productId, oldPrice);
 
       if (this.priceChangeChannel) {
         try {
           await this.priceChangeChannel.send({
             embeds: [embed],
-            content: this.decorateMessageWithRoles(
-              oldPrice
-                ? `${emoji} ${item.cofrCoreFeature?.productName ?? "(No title yet)"} [${item.productId}] changed the price from ${oldPrice} ${currency} to ${newPrice} ${currency} (${deltaPercentage.toFixed(precision)}%)`
-                : `${emoji} ${item.cofrCoreFeature?.productName ?? "(No title yet)"} [${item.productId}] has been added!`,
-              this.priceChangeRolePing,
-            ),
+            content: decorateMessageWithRoles(message, this.priceChangeRolePing),
           });
         } catch (e: unknown) {
           this.logger.error("Error sending message, error: %O", e);
@@ -302,23 +188,34 @@ export class DiscordNotifier implements Notifier {
       name: storeConfig.discord_activity_message ?? "eating your cookies. 🍪",
       type: ActivityType.Playing,
     });
+
+    this.stockChannel = await this.fetchTextChannel(storeConfig.stock_discord_channel ?? storeConfig.discord_channel);
+    this.setupRegexChannels(storeConfig);
+    this.setupStockRolePings(storeConfig);
+
+    this.cookieChannel = await this.fetchTextChannel(storeConfig.cookie_discord_channel ?? storeConfig.discord_channel);
+    this.cookieRolePing = this.emptyToUndefined(storeConfig.cookie_discord_role_ping ?? storeConfig.discord_role_ping);
+
+    this.adminChannel = await this.fetchTextChannel(storeConfig.admin_discord_channel ?? storeConfig.discord_channel);
+    this.adminRolePing = this.emptyToUndefined(storeConfig.admin_discord_role_ping ?? storeConfig.discord_role_ping);
+
+    this.priceChangeChannel = await this.fetchTextChannel(storeConfig.price_change_discord_channel ?? storeConfig.discord_channel);
+    this.priceChangeRolePing = this.emptyToUndefined(storeConfig.price_change_discord_role_ping ?? storeConfig.discord_role_ping);
+
+    this.embedSettings.noCookieEmoji = storeConfig.discord_nocookie_emoji;
+  }
+
+  private setupRegexChannels(storeConfig: StoreConfiguration) {
     const key = 0;
     const value = 1;
-
-    if (storeConfig.stock_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.stock_discord_channel ?? storeConfig.discord_channel)!);
-      if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
-        this.stockChannel = tempChannel;
-      }
-    }
     if (storeConfig.stock_discord_regex_channel) {
       void storeConfig.stock_discord_regex_channel.map(async (pair) => {
         const regexpStr = pair[key];
         const channelIds = pair[value].split(",");
         const tempChannels: TextChannel[] = [];
         for (const channelId of channelIds) {
-          const tempChannel = await this.discordBot?.channels.fetch(channelId);
-          if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
+          const tempChannel = await this.fetchTextChannel(channelId);
+          if (tempChannel) {
             tempChannels.push(tempChannel);
           }
         }
@@ -326,10 +223,12 @@ export class DiscordNotifier implements Notifier {
         this.stockRegexChannel.set(regexp, tempChannels);
       });
     }
+  }
 
-    if (storeConfig.stock_discord_role_ping ?? storeConfig.discord_role_ping) {
-      this.stockRolePing = storeConfig.stock_discord_role_ping ?? storeConfig.discord_role_ping;
-    }
+  private setupStockRolePings(storeConfig: StoreConfiguration) {
+    const key = 0;
+    const value = 1;
+    this.stockRolePing = this.emptyToUndefined(storeConfig.stock_discord_role_ping ?? storeConfig.discord_role_ping);
     if (storeConfig.stock_discord_regex_role_ping) {
       storeConfig.stock_discord_regex_role_ping.forEach((pair) => {
         const regexpStr = pair[key];
@@ -338,38 +237,18 @@ export class DiscordNotifier implements Notifier {
         this.stockRegexRolePing.set(regexp, roleId);
       });
     }
+  }
 
-    if (storeConfig.cookie_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.cookie_discord_channel ?? storeConfig.discord_channel)!);
-      if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
-        this.cookieChannel = tempChannel;
-      }
+  private async fetchTextChannel(channelId: string | undefined): Promise<TextChannel | undefined> {
+    if (!channelId) {
+      return undefined;
     }
-    if (storeConfig.cookie_discord_role_ping ?? storeConfig.discord_role_ping) {
-      this.cookieRolePing = storeConfig.cookie_discord_role_ping ?? storeConfig.discord_role_ping;
-    }
+    const tempChannel = await this.discordBot?.channels.fetch(channelId);
+    return tempChannel?.type === ChannelType.GuildText ? tempChannel : undefined;
+  }
 
-    if (storeConfig.admin_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.admin_discord_channel ?? storeConfig.discord_channel)!);
-      if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
-        this.adminChannel = tempChannel;
-      }
-    }
-    if (storeConfig.admin_discord_role_ping ?? storeConfig.discord_role_ping) {
-      this.adminRolePing = storeConfig.admin_discord_role_ping ?? storeConfig.discord_role_ping;
-    }
-
-    if (storeConfig.price_change_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.price_change_discord_channel ?? storeConfig.discord_channel)!);
-      if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
-        this.priceChangeChannel = tempChannel;
-      }
-    }
-    if (storeConfig.price_change_discord_role_ping ?? storeConfig.discord_role_ping) {
-      this.priceChangeRolePing = storeConfig.price_change_discord_role_ping ?? storeConfig.discord_role_ping;
-    }
-
-    this.noCookieEmoji = storeConfig.discord_nocookie_emoji;
+  private emptyToUndefined(value: string | undefined): string | undefined {
+    return value ? value : undefined;
   }
 
   private async getRolePingsForTitle(title: string, stockChannel: TextChannel) {
@@ -381,7 +260,7 @@ export class DiscordNotifier implements Notifier {
           for (const id of ids) {
             if (await stockChannel.guild.roles.fetch(id)) {
               // In case we have the wildcard role active, increase the threshold for the fallback
-              if (regexp.toString() === "/.*/i") {
+              if (regexp.source === ".*") {
                 threshold++;
               }
               rolePings.push(id);
@@ -406,41 +285,5 @@ export class DiscordNotifier implements Notifier {
       }
     }
     return [this.stockChannel];
-  }
-
-  private decorateMessageWithRoles(message: string, webhookRolePings: string[] | string | undefined) {
-    if (!webhookRolePings) {
-      return message;
-    }
-
-    if (Array.isArray(webhookRolePings) && webhookRolePings.length > 0) {
-      return `${message} ${webhookRolePings
-        .filter(Boolean)
-        .map((webhookRolePing) => `<@&${webhookRolePing}>`)
-        .join(" ")}`;
-    } else if (webhookRolePings.toString()) {
-      return `${message} <@&${webhookRolePings.toString()}>`;
-    }
-    return message;
-  }
-
-  private createEmbed(item: CofrProductAggregate) {
-    const embed = new EmbedBuilder().setTimestamp();
-    embed.setFooter({
-      text: `Stockshock v${version} • Links may be affiliate links`,
-    });
-    if (!item.productId) {
-      return embed;
-    }
-    if (item.cofrMediaAssetsFeature?.productMainImage?.imageId) {
-      embed.setThumbnail(
-        `https://assets.mmsrg.com/isr/166325/c1/-/${item.cofrMediaAssetsFeature.productMainImage.imageId}/mobile_200_200.png`,
-      );
-    }
-
-    const url = this.productHelper.getProductURL(item, this.store, this.replacements);
-    embed.setTitle(item.cofrCoreFeature?.productName ?? url);
-    embed.setURL(url);
-    return embed;
   }
 }
