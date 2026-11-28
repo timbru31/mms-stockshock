@@ -17,154 +17,154 @@ import type { Store } from "../models/stores/store";
 import { select } from "@inquirer/prompts";
 
 export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
-    store: Store;
-    storeConfig: StoreConfiguration;
-    args: CliArguments;
+  store: Store;
+  storeConfig: StoreConfiguration;
+  args: CliArguments;
 }> {
-    const args = yargs(hideBin(process.argv)).options({
-        headless: { type: "boolean", default: true },
-        sandbox: { type: "boolean", default: true },
-        shmUsage: { type: "boolean", default: true },
-        store: { type: "string", default: "" },
-    }).argv as CliArguments;
-    let storeConfig: StoreConfiguration;
-    let storeArgument: string;
-    if (!args.store) {
-        storeArgument = await select({
-            message: "Please choose the desired store...",
-            choices: [
-                {
-                    name: "MediaMarkt Austria",
-                    value: "mediamarkt austria",
-                },
-                {
-                    name: "MediaMarkt Belgium",
-                    value: "mediamarkt belgium",
-                },
-                {
-                    name: "MediaMarkt Switzerland",
-                    value: "mediamarkt switzerland",
-                },
-                {
-                    name: "MediaMarkt Germany",
-                    value: "mediamarkt germany",
-                },
-                {
-                    name: "MediaMarkt Hungary",
-                    value: "mediamarkt hungary",
-                },
-                {
-                    name: "MediaWorld Italy",
-                    value: "mediaworld italy",
-                },
-                {
-                    name: "MediaMarkt Netherlands",
-                    value: "mediamarkt netherlands",
-                },
-                {
-                    name: "MediaMarkt Poland",
-                    value: "mediamarkt poland",
-                },
-                {
-                    name: "MediaMarkt Spain",
-                    value: "mediamarkt spain",
-                },
-                {
-                    name: "MediaMarkt Turkey",
-                    value: "mediamarkt turkey",
-                },
-                {
-                    name: "Saturn",
-                    value: "saturn",
-                },
-            ],
-        });
-    } else {
-        storeArgument = args.store;
-    }
-    let store: Store;
-    switch (storeArgument.toLowerCase()) {
-        case "mmat":
-        case "mediamarktaustria":
-        case "mediamarkt austria":
-            store = new MediaMarktAustria();
-            storeConfig = config.mmat;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmbe":
-        case "mediamarktbelgium":
-        case "mediamarkt belgium":
-            store = new MediaMarktBelgium();
-            storeConfig = config.mmbe;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmch":
-        case "mediamarktswitzerland":
-        case "mediamarkt switzerland":
-            store = new MediaMarktSwitzerland();
-            storeConfig = config.mmch;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmde":
-        case "mediamarktgermany":
-        case "mediamarkt germany":
-            store = new MediaMarktGermany();
-            storeConfig = config.mmde;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmhu":
-        case "mediamarkthungary":
-        case "mediamarkt hungary":
-            store = new MediaMarktHungary();
-            storeConfig = config.mmhu;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmit":
-        case "mwit":
-        case "mediaworlditaly":
-        case "mediamarktitaly":
-        case "mediaworld italy":
-        case "mediamarkt italy":
-            store = new MediaWorldItaly();
-            storeConfig = config.mmit;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmnl":
-        case "mediamarktnetherlands":
-        case "mediamarkt netherlands":
-            store = new MediaMarktNetherlands();
-            storeConfig = config.mmnl;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmpl":
-        case "mediamarktpoland":
-        case "mediamarkt poland":
-            store = new MediaMarktPoland();
-            storeConfig = config.mmpl;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmes":
-        case "mediamarktspain":
-        case "mediamarkt spain":
-            store = new MediaMarktSpain();
-            storeConfig = config.mmes;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "mmtr":
-        case "mediamarktturkey":
-        case "mediamarkt turkey":
-            store = new MediaMarktTurkey();
-            storeConfig = config.mmtr;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        case "saturn":
-            store = new Saturn();
-            storeConfig = config.saturn;
-            store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-            break;
-        default:
-            throw new Error("Invalid store chosen!");
-    }
+  const args = yargs(hideBin(process.argv)).options({
+    headless: { type: "boolean", default: true },
+    sandbox: { type: "boolean", default: true },
+    shmUsage: { type: "boolean", default: true },
+    store: { type: "string", default: "" },
+  }).argv as CliArguments;
+  let storeConfig: StoreConfiguration;
+  let storeArgument: string;
+  if (!args.store) {
+    storeArgument = await select({
+      message: "Please choose the desired store...",
+      choices: [
+        {
+          name: "MediaMarkt Austria",
+          value: "mediamarkt austria",
+        },
+        {
+          name: "MediaMarkt Belgium",
+          value: "mediamarkt belgium",
+        },
+        {
+          name: "MediaMarkt Switzerland",
+          value: "mediamarkt switzerland",
+        },
+        {
+          name: "MediaMarkt Germany",
+          value: "mediamarkt germany",
+        },
+        {
+          name: "MediaMarkt Hungary",
+          value: "mediamarkt hungary",
+        },
+        {
+          name: "MediaWorld Italy",
+          value: "mediaworld italy",
+        },
+        {
+          name: "MediaMarkt Netherlands",
+          value: "mediamarkt netherlands",
+        },
+        {
+          name: "MediaMarkt Poland",
+          value: "mediamarkt poland",
+        },
+        {
+          name: "MediaMarkt Spain",
+          value: "mediamarkt spain",
+        },
+        {
+          name: "MediaMarkt Turkey",
+          value: "mediamarkt turkey",
+        },
+        {
+          name: "Saturn",
+          value: "saturn",
+        },
+      ],
+    });
+  } else {
+    storeArgument = args.store;
+  }
+  let store: Store;
+  switch (storeArgument.toLowerCase()) {
+    case "mmat":
+    case "mediamarktaustria":
+    case "mediamarkt austria":
+      store = new MediaMarktAustria();
+      storeConfig = config.mmat;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmbe":
+    case "mediamarktbelgium":
+    case "mediamarkt belgium":
+      store = new MediaMarktBelgium();
+      storeConfig = config.mmbe;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmch":
+    case "mediamarktswitzerland":
+    case "mediamarkt switzerland":
+      store = new MediaMarktSwitzerland();
+      storeConfig = config.mmch;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmde":
+    case "mediamarktgermany":
+    case "mediamarkt germany":
+      store = new MediaMarktGermany();
+      storeConfig = config.mmde;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmhu":
+    case "mediamarkthungary":
+    case "mediamarkt hungary":
+      store = new MediaMarktHungary();
+      storeConfig = config.mmhu;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmit":
+    case "mwit":
+    case "mediaworlditaly":
+    case "mediamarktitaly":
+    case "mediaworld italy":
+    case "mediamarkt italy":
+      store = new MediaWorldItaly();
+      storeConfig = config.mmit;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmnl":
+    case "mediamarktnetherlands":
+    case "mediamarkt netherlands":
+      store = new MediaMarktNetherlands();
+      storeConfig = config.mmnl;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmpl":
+    case "mediamarktpoland":
+    case "mediamarkt poland":
+      store = new MediaMarktPoland();
+      storeConfig = config.mmpl;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmes":
+    case "mediamarktspain":
+    case "mediamarkt spain":
+      store = new MediaMarktSpain();
+      storeConfig = config.mmes;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "mmtr":
+    case "mediamarktturkey":
+    case "mediamarkt turkey":
+      store = new MediaMarktTurkey();
+      storeConfig = config.mmtr;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    case "saturn":
+      store = new Saturn();
+      storeConfig = config.saturn;
+      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+      break;
+    default:
+      throw new Error("Invalid store chosen!");
+  }
 
-    return { store, storeConfig, args };
+  return { store, storeConfig, args };
 }

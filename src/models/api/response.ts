@@ -1,3 +1,3 @@
 export interface Response {
-    errors?: unknown;
+  errors?: unknown;
 }

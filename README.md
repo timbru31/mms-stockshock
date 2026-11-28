@@ -10,8 +10,8 @@
 - Price watching/comparison
 - Automatic basket cookie generation
 - Rich notifications for
-    - Discord (stock alerts, cookies, price changes, admin messages)
-    - Telegram (stock alerts)
+  - Discord (stock alerts, cookies, price changes, admin messages)
+  - Telegram (stock alerts)
 - Monitoring is API based, no Selenium involved
 - **_NO BUY BOT_**
 

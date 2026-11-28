@@ -12,195 +12,197 @@ import { HTTPStatusCode } from "../utils/http";
 import { GRAPHQL_CLIENT_VERSION, sleep } from "../utils/utils";
 
 export class BasketAdder {
-    private basketProducts = new Map<string, Product>();
-    private readonly store: Store;
-    private readonly storeConfiguration: StoreConfiguration;
-    private readonly logger: Logger;
-    private readonly notifiers: Notifier[] = [];
-    private readonly browserManager: BrowserManager;
-    private readonly cooldownManager: CooldownManager;
-    private readonly database: DatabaseConnection | undefined;
-    private readonly defaultCookieAmount = 10;
-    private readonly oneCookie = 1;
-    private readonly addProductRaceTimeout = 2000;
+  private basketProducts = new Map<string, Product>();
+  private readonly store: Store;
+  private readonly storeConfiguration: StoreConfiguration;
+  private readonly logger: Logger;
+  private readonly notifiers: Notifier[] = [];
+  private readonly browserManager: BrowserManager;
+  private readonly cooldownManager: CooldownManager;
+  private readonly database: DatabaseConnection | undefined;
+  private readonly defaultCookieAmount = 10;
+  private readonly oneCookie = 1;
+  private readonly addProductRaceTimeout = 2000;
 
-    constructor(
-        store: Store,
-        storeConfiguration: StoreConfiguration,
-        logger: Logger,
-        browserManager: BrowserManager,
-        cooldownManager: CooldownManager,
-        notifiers: Notifier[],
-        database: DatabaseConnection | undefined,
-    ) {
-        this.store = store;
-        this.storeConfiguration = storeConfiguration;
-        this.logger = logger;
-        this.browserManager = browserManager;
-        this.cooldownManager = cooldownManager;
-        this.notifiers = notifiers;
-        this.database = database;
+  constructor(
+    store: Store,
+    storeConfiguration: StoreConfiguration,
+    logger: Logger,
+    browserManager: BrowserManager,
+    cooldownManager: CooldownManager,
+    notifiers: Notifier[],
+    database: DatabaseConnection | undefined,
+  ) {
+    this.store = store;
+    this.storeConfiguration = storeConfiguration;
+    this.logger = logger;
+    this.browserManager = browserManager;
+    this.cooldownManager = cooldownManager;
+    this.notifiers = notifiers;
+    this.database = database;
+  }
+
+  clearBasketProducts(): void {
+    this.basketProducts.clear();
+  }
+
+  addNewProducts(newProducts: Map<string, Product>): void {
+    this.basketProducts = new Map([...this.basketProducts, ...newProducts]);
+  }
+
+  async createBasketCookies(cookieAmount = this.defaultCookieAmount, newSession = true): Promise<void> {
+    if (!this.browserManager.page) {
+      this.logger.error("Unable to to create cookies: page is undefined!");
+      return;
     }
 
-    clearBasketProducts(): void {
-        this.basketProducts.clear();
-    }
-
-    addNewProducts(newProducts: Map<string, Product>): void {
-        this.basketProducts = new Map([...this.basketProducts, ...newProducts]);
-    }
-
-    async createBasketCookies(cookieAmount = this.defaultCookieAmount, newSession = true): Promise<void> {
-        if (!this.browserManager.page) {
-            this.logger.error("Unable to to create cookies: page is undefined!");
-            return;
-        }
-
-        if (this.basketProducts.size && cookieAmount) {
-            if (!newSession) {
-                cookieAmount = this.oneCookie;
+    if (this.basketProducts.size && cookieAmount) {
+      if (!newSession) {
+        cookieAmount = this.oneCookie;
+      }
+      for (const [id, product] of this.basketProducts.entries()) {
+        const cookies: string[] = [];
+        for (let i = 0; i < cookieAmount; i++) {
+          if (newSession) {
+            let freshContextCreated = false;
+            try {
+              freshContextCreated = await this.browserManager.createFreshContext();
+            } catch (e: unknown) {
+              this.logger.error("Context creation failed, error %O", e);
             }
-            for (const [id, product] of this.basketProducts.entries()) {
-                const cookies: string[] = [];
-                for (let i = 0; i < cookieAmount; i++) {
-                    if (newSession) {
-                        let freshContextCreated = false;
-                        try {
-                            freshContextCreated = await this.browserManager.createFreshContext();
-                        } catch (e: unknown) {
-                            this.logger.error("Context creation failed, error %O", e);
-                        }
-                        if (!freshContextCreated) {
-                            this.logger.error(`Unable to create new context for ${id} try ${i} of ${cookieAmount}. Skipping`);
-                            await sleep(this.store.getSleepTime());
-                            continue;
-                        }
-                    }
-                    let res: { status: number; success: boolean; body: AddProductResponse | null; retryAfterHeader?: string | null };
-                    try {
-                        res = await Promise.race([
-                            this.browserManager.page.evaluate(
-                                async (
-                                    store: Store,
-                                    productId: string,
-                                    flowId: string,
-                                    graphQLClientVersion: string,
-                                    addProductSHA256: string,
-                                ) =>
-                                    fetch(`${store.baseUrl}/api/v1/graphql`, {
-                                        credentials: "include",
-                                        headers: {
-                                            "content-type": "application/json",
-                                            "apollographql-client-name": "pwa-client-pqm",
-                                            "apollographql-client-version": graphQLClientVersion,
-                                            "x-operation": "AddProduct",
-                                            "x-cacheable": "false",
-                                            "x-mms-language": store.languageCode,
-                                            "x-mms-country": store.countryCode,
-                                            "x-mms-salesline": store.salesLine,
-                                            "x-flow-id": flowId,
-                                            Pragma: "no-cache",
-                                            "Cache-Control": "no-cache",
-                                        },
-                                        referrer: `${store.baseUrl}/`,
-                                        method: "POST",
-                                        mode: "cors",
-                                        body: JSON.stringify({
-                                            operationName: "AddProduct",
-                                            variables: {
-                                                items: [
-                                                    {
-                                                        outletId: null,
-                                                        productId,
-                                                        quantity: 1,
-                                                        serviceIds: null,
-                                                        warrantyIds: null,
-                                                    },
-                                                ],
-                                            },
-                                            extensions: {
-                                                pwa: {
-                                                    captureChannel: "DESKTOP",
-                                                    salesLine: store.salesLine,
-                                                    country: store.countryCode,
-                                                    language: store.languageCode,
-                                                    globalLoyaltyProgram: true,
-                                                    isLoyDowngradeReq: true,
-                                                    isOneAccountProgramActive: true,
-                                                    shouldInactiveContractsBeHidden: true,
-                                                    isUsingXccCustomerComponent: true,
-                                                    isCheckoutPhoneCompareActive: true,
-                                                },
-                                                persistedQuery: {
-                                                    version: 1,
-                                                    sha256Hash: addProductSHA256,
-                                                },
-                                            },
-                                        }),
-                                    })
-                                        .then(async (addProductResponse) =>
-                                            addProductResponse
-                                                .json()
-                                                .then((data: AddProductResponse) => ({
-                                                    success: addProductResponse.status === 200,
-                                                    status: addProductResponse.status,
-                                                    body: data,
-                                                }))
-                                                .catch((_: unknown) => ({
-                                                    success: false,
-                                                    status: addProductResponse.status,
-                                                    body: null,
-                                                    retryAfterHeader: addProductResponse.headers.get("Retry-After"),
-                                                })),
-                                        )
-                                        .catch((_: unknown) => ({ success: false, status: -2, body: null })),
-                                this.store,
-                                id,
-                                randomUUID(),
-                                GRAPHQL_CLIENT_VERSION,
-                                this.storeConfiguration.addProductSHA256,
-                            ),
-                            sleep(this.addProductRaceTimeout, {
-                                success: false,
-                                status: HTTPStatusCode.Timeout,
-                                body: null,
-                            }),
-                        ]);
-                    } catch (e: unknown) {
-                        res = { success: false, status: HTTPStatusCode.Error, body: null };
-                        this.logger.error("Error, %O", e);
-                    }
-
-                    if (res.success) {
-                        try {
-                            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                            const basketCookie = (await this.browserManager.browser!.cookies()).find((cookie) => cookie.name === "r");
-                            if (basketCookie) {
-                                cookies.push(basketCookie.value);
-                                this.logger.info(
-                                    `Made cookie ${basketCookie.value} for product ${id}: ${this.store.baseUrl}?cookie=${basketCookie.value}`,
-                                );
-                            }
-                        } catch (e: unknown) {
-                            this.logger.error("Unable to get cookie from page, error %O", e);
-                        }
-                    } else {
-                        this.logger.error(`Unable to create cookie for ${id} try ${i} of ${cookieAmount}`);
-                    }
-                    await sleep(this.store.getSleepTime());
-                }
-                if (cookies.length) {
-                    for (const notifier of this.notifiers) {
-                        await notifier.notifyCookies(product, cookies);
-                    }
-                    this.cooldownManager.addToBasketCooldownMap(product);
-                    if (this.database) {
-                        await this.database.storeCookies(product, cookies);
-                    }
-                }
+            if (!freshContextCreated) {
+              this.logger.error(`Unable to create new context for ${id} try ${i} of ${cookieAmount}. Skipping`);
+              await sleep(this.store.getSleepTime());
+              continue;
             }
-            this.basketProducts.clear();
-            this.browserManager.reLoginRequired = true;
+          }
+          let res: {
+            status: number;
+            success: boolean;
+            body: AddProductResponse | null;
+            retryAfterHeader?: string | null;
+          };
+          try {
+            res = await Promise.race([
+              this.browserManager.page.evaluate(
+                async (store: Store, productId: string, flowId: string, graphQLClientVersion: string, addProductSHA256: string) =>
+                  fetch(`${store.baseUrl}/api/v1/graphql`, {
+                    credentials: "include",
+                    headers: {
+                      "content-type": "application/json",
+                      "apollographql-client-name": "pwa-client-pqm",
+                      "apollographql-client-version": graphQLClientVersion,
+                      "x-operation": "AddProduct",
+                      "x-cacheable": "false",
+                      "x-mms-language": store.languageCode,
+                      "x-mms-country": store.countryCode,
+                      "x-mms-salesline": store.salesLine,
+                      "x-flow-id": flowId,
+                      Pragma: "no-cache",
+                      "Cache-Control": "no-cache",
+                    },
+                    referrer: `${store.baseUrl}/`,
+                    method: "POST",
+                    mode: "cors",
+                    body: JSON.stringify({
+                      operationName: "AddProduct",
+                      variables: {
+                        items: [
+                          {
+                            outletId: null,
+                            productId,
+                            quantity: 1,
+                            serviceIds: null,
+                            warrantyIds: null,
+                          },
+                        ],
+                      },
+                      extensions: {
+                        pwa: {
+                          captureChannel: "DESKTOP",
+                          salesLine: store.salesLine,
+                          country: store.countryCode,
+                          language: store.languageCode,
+                          globalLoyaltyProgram: true,
+                          isLoyDowngradeReq: true,
+                          isOneAccountProgramActive: true,
+                          shouldInactiveContractsBeHidden: true,
+                          isUsingXccCustomerComponent: true,
+                          isCheckoutPhoneCompareActive: true,
+                        },
+                        persistedQuery: {
+                          version: 1,
+                          sha256Hash: addProductSHA256,
+                        },
+                      },
+                    }),
+                  })
+                    .then(async (addProductResponse) =>
+                      addProductResponse
+                        .json()
+                        .then((data: AddProductResponse) => ({
+                          success: addProductResponse.status === 200,
+                          status: addProductResponse.status,
+                          body: data,
+                        }))
+                        .catch((_: unknown) => ({
+                          success: false,
+                          status: addProductResponse.status,
+                          body: null,
+                          retryAfterHeader: addProductResponse.headers.get("Retry-After"),
+                        })),
+                    )
+                    .catch((_: unknown) => ({
+                      success: false,
+                      status: -2,
+                      body: null,
+                    })),
+                this.store,
+                id,
+                randomUUID(),
+                GRAPHQL_CLIENT_VERSION,
+                this.storeConfiguration.addProductSHA256,
+              ),
+              sleep(this.addProductRaceTimeout, {
+                success: false,
+                status: HTTPStatusCode.Timeout,
+                body: null,
+              }),
+            ]);
+          } catch (e: unknown) {
+            res = { success: false, status: HTTPStatusCode.Error, body: null };
+            this.logger.error("Error, %O", e);
+          }
+
+          if (res.success) {
+            try {
+              const basketCookie =
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                (await this.browserManager.browser!.cookies()).find((cookie) => cookie.name === "r");
+              if (basketCookie) {
+                cookies.push(basketCookie.value);
+                this.logger.info(`Made cookie ${basketCookie.value} for product ${id}: ${this.store.baseUrl}?cookie=${basketCookie.value}`);
+              }
+            } catch (e: unknown) {
+              this.logger.error("Unable to get cookie from page, error %O", e);
+            }
+          } else {
+            this.logger.error(`Unable to create cookie for ${id} try ${i} of ${cookieAmount}`);
+          }
+          await sleep(this.store.getSleepTime());
         }
+        if (cookies.length) {
+          for (const notifier of this.notifiers) {
+            await notifier.notifyCookies(product, cookies);
+          }
+          this.cooldownManager.addToBasketCooldownMap(product);
+          if (this.database) {
+            await this.database.storeCookies(product, cookies);
+          }
+        }
+      }
+      this.basketProducts.clear();
+      this.browserManager.reLoginRequired = true;
     }
+  }
 }

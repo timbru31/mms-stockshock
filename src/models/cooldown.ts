@@ -1,5 +1,5 @@
 export interface NotificationCooldown {
-    id: string;
-    isProductBuyable?: boolean;
-    endTime: Date;
+  id: string;
+  isProductBuyable?: boolean;
+  endTime: Date;
 }

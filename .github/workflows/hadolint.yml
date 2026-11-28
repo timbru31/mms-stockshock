@@ -1,20 +1,20 @@
 name: Lint Dockerfiles
 
 on:
-    push:
-        branches:
-            - master
-    pull_request:
+  push:
+    branches:
+      - master
+  pull_request:
 
 permissions:
-    contents: read
+  contents: read
 
 jobs:
-    build:
-        runs-on: macos-latest
-        steps:
-            - uses: actions/checkout@v7.0.1
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
 
-            - run: brew install hadolint
+      - run: brew install hadolint
 
-            - run: hadolint Dockerfile
+      - run: hadolint Dockerfile

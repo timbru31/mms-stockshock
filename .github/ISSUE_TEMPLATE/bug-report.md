@@ -1,10 +1,9 @@
 ---
 name: "🐛 Bug report - NO SUPPORT 🚨"
 about: Create a report to help improve the software
-title: ''
-labels: ''
-assignees: ''
-
+title: ""
+labels: ""
+assignees: ""
 ---
 
 <!-- Please mind that I CAN'T PROVIDE USER SUPPORT, as I have too many project to maintain -->
@@ -16,6 +15,7 @@ A clear and concise description of what the bug is.
 
 **To Reproduce**
 Steps to reproduce the behavior:
+
 1. Go to '...'
 1. Exectue '....'
 1. See error
@@ -27,6 +27,7 @@ A clear and concise description of what you expected to happen.
 If applicable, add screenshots to help explain your problem.
 
 **Desktop (please complete the following information):**
+
 - OS: [e.g. Windows 10]
 - Version [e.g. 1803]
 - Node.js version [e.g. v18.16.0]
