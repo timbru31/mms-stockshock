@@ -248,7 +248,7 @@ export class DiscordNotifier implements Notifier {
   }
 
   private emptyToUndefined(value: string | undefined): string | undefined {
-    return value ? value : undefined;
+    return value === "" ? undefined : value;
   }
 
   private async getRolePingsForTitle(title: string, stockChannel: TextChannel) {
