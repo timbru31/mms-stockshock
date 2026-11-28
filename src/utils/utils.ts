@@ -21,10 +21,12 @@ function getEmojiForLevel(level: string) {
   }
 }
 
-export async function sleep<T>(sleepTime: number, returnValue?: T): Promise<T> {
-  return new Promise<T>((resolve) =>
+export async function sleep(sleepTime: number): Promise<void>;
+export async function sleep<T>(sleepTime: number, returnValue: T): Promise<T>;
+export async function sleep<T>(sleepTime: number, returnValue?: T): Promise<T | undefined> {
+  return new Promise<T | undefined>((resolve) =>
     setTimeout(() => {
-      resolve(returnValue ?? ({} as T));
+      resolve(returnValue);
     }, sleepTime),
   );
 }
@@ -43,7 +45,7 @@ export async function loadConfig(logger: Logger): Promise<ConfigModel | null> {
 
 export function createLogger(): Logger {
   const customLogFormat = format.printf((info) => {
-    return `${info.timestamp as string} [${getEmojiForLevel(info.level)}] ${info.level}: ${info.message as string} `;
+    return `${String(info.timestamp)} [${getEmojiForLevel(info.level)}] ${info.level}: ${String(info.message)} `;
   });
 
   return createWinstonLogger({
