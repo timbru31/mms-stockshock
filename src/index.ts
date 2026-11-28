@@ -161,7 +161,7 @@ void (async function () {
   const wishlistRaceTimeout = 60000;
   const loginRaceTimeout = 30000;
 
-  // oxlint-disable-next-line no-unmodified-loop-condition
+  // oxlint-disable-next-line no-unmodified-loop-condition, typescript/no-unnecessary-condition
   while (shouldRun) {
     try {
       logger.info("🤖 Beep, I'm alive and well checking your stock");
