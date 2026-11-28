@@ -151,39 +151,23 @@ export class ProductHelper {
 
     const itemId = item.productId;
     if (itemId) {
-      const lastKnownPrice = database ? await database.getLastKnownPrice(itemId) : NaN;
-      const price = item.cofrPriceFeature?.price?.amount ?? NaN;
-      if (price && price !== lastKnownPrice) {
-        for (const notifier of notifiers) {
-          await notifier.notifyPriceChange(item, lastKnownPrice);
-        }
-      }
-      if (price && price !== lastKnownPrice) {
-        await database?.storePrice(this.convertCofrProductAggregateToProduct(item, store), price);
-      }
+      await this.handlePriceChange(item, database, notifiers, store);
 
       if (this.isMarketplaceOffer(item)) {
         return basketProducts;
       }
 
       if (this.isProductAvailable(item, checkOnlineStatus, checkInAssortment)) {
-        if (!itemId) {
-          return basketProducts;
-        }
         const isProductBuyable = this.isProductBuyable(item, checkOnlineStatus, checkInAssortment);
-
-        // Delete the cooldown in case the stock changes to really available
-        if (!cooldownManager.getItem(itemId)?.isProductBuyable && isProductBuyable) {
-          cooldownManager.deleteCooldown(itemId);
-        }
-
-        if (!cooldownManager.hasCooldown(itemId)) {
-          const cookiesAmount = database ? await database.getCookiesAmount(itemId) : this.fallbackAmount;
-          for (const notifier of notifiers) {
-            await notifier.notifyStock(item, cookiesAmount);
-          }
-          cooldownManager.addToCooldownMap(isProductBuyable, item, checkOnlineStatus, checkInAssortment, Boolean(cookiesAmount));
-        }
+        await this.notifyStockIfNotCoolingDown(
+          item,
+          isProductBuyable,
+          cooldownManager,
+          database,
+          notifiers,
+          checkOnlineStatus,
+          checkInAssortment,
+        );
 
         if (
           this.canProductBeAddedToBasket(item, checkOnlineStatus, checkInAssortment) &&
@@ -195,6 +179,46 @@ export class ProductHelper {
       }
     }
     return basketProducts;
+  }
+
+  private async handlePriceChange(
+    item: CofrProductAggregate,
+    database: DatabaseConnection | undefined,
+    notifiers: Notifier[],
+    store: Store,
+  ): Promise<void> {
+    const lastKnownPrice = database ? await database.getLastKnownPrice(item.productId) : NaN;
+    const price = item.cofrPriceFeature?.price?.amount ?? NaN;
+    if (price && price !== lastKnownPrice) {
+      for (const notifier of notifiers) {
+        await notifier.notifyPriceChange(item, lastKnownPrice);
+      }
+      await database?.storePrice(this.convertCofrProductAggregateToProduct(item, store), price);
+    }
+  }
+
+  private async notifyStockIfNotCoolingDown(
+    item: CofrProductAggregate,
+    isProductBuyable: boolean,
+    cooldownManager: CooldownManager,
+    database: DatabaseConnection | undefined,
+    notifiers: Notifier[],
+    checkOnlineStatus: boolean,
+    checkInAssortment: boolean,
+  ): Promise<void> {
+    const itemId = item.productId;
+    // Delete the cooldown in case the stock changes to really available
+    if (!cooldownManager.getItem(itemId)?.isProductBuyable && isProductBuyable) {
+      cooldownManager.deleteCooldown(itemId);
+    }
+
+    if (!cooldownManager.hasCooldown(itemId)) {
+      const cookiesAmount = database ? await database.getCookiesAmount(itemId) : this.fallbackAmount;
+      for (const notifier of notifiers) {
+        await notifier.notifyStock(item, cookiesAmount);
+      }
+      cooldownManager.addToCooldownMap(isProductBuyable, item, checkOnlineStatus, checkInAssortment, Boolean(cookiesAmount));
+    }
   }
 
   convertCofrProductAggregateToProduct(item: CofrProductAggregate, store: Store): Product {
