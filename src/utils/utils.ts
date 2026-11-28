@@ -99,7 +99,7 @@ export function shuffle<T>(array: T[]): T[] {
   return array;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-function
+// oxlint-disable-next-line typescript/no-empty-function
 export function noop(): void {}
 
 export async function noopPromise(): Promise<void> {

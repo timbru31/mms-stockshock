@@ -305,7 +305,7 @@ export class DiscordNotifier implements Notifier {
 
     if (storeConfig.stock_discord_channel ?? storeConfig.discord_channel) {
       const tempChannel = await this.discordBot?.channels.fetch(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line typescript/no-non-null-assertion
         (storeConfig.stock_discord_channel ?? storeConfig.discord_channel)!,
       );
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
@@ -342,7 +342,7 @@ export class DiscordNotifier implements Notifier {
 
     if (storeConfig.cookie_discord_channel ?? storeConfig.discord_channel) {
       const tempChannel = await this.discordBot?.channels.fetch(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line typescript/no-non-null-assertion
         (storeConfig.cookie_discord_channel ?? storeConfig.discord_channel)!,
       );
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
@@ -355,7 +355,7 @@ export class DiscordNotifier implements Notifier {
 
     if (storeConfig.admin_discord_channel ?? storeConfig.discord_channel) {
       const tempChannel = await this.discordBot?.channels.fetch(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line typescript/no-non-null-assertion
         (storeConfig.admin_discord_channel ?? storeConfig.discord_channel)!,
       );
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
@@ -368,7 +368,7 @@ export class DiscordNotifier implements Notifier {
 
     if (storeConfig.price_change_discord_channel ?? storeConfig.discord_channel) {
       const tempChannel = await this.discordBot?.channels.fetch(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        // oxlint-disable-next-line typescript/no-non-null-assertion
         (storeConfig.price_change_discord_channel ?? storeConfig.discord_channel)!,
       );
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
