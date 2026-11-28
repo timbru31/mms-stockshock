@@ -19,6 +19,7 @@ export class CooldownManager {
     if (existsSync("basket-cooldowns.json")) {
       try {
         this.basketCooldowns = new Map(
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
           JSON.parse(readFileSync("basket-cooldowns.json", "utf-8")) as Iterable<readonly [string, NotificationCooldown]>,
         );
       } catch {
@@ -28,6 +29,7 @@ export class CooldownManager {
 
     if (existsSync("cooldowns.json")) {
       try {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         this.cooldowns = new Map(JSON.parse(readFileSync("cooldowns.json", "utf-8")) as Iterable<readonly [string, NotificationCooldown]>);
       } catch {
         this.cooldowns = new Map<string, NotificationCooldown>();

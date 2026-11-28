@@ -35,6 +35,7 @@ export async function loadConfig(logger: Logger): Promise<ConfigModel | null> {
   const configFile = await readFile("stores.toml", "utf-8");
   let config: ConfigModel | null = null;
   try {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     config = parse(configFile) as ConfigModel;
   } catch (e: unknown) {
     logger.error("Uh oh! Unable to parse the config file!");
