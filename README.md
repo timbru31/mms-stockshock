@@ -46,7 +46,7 @@ Install Node.js v26 or higher.
 Download or clone the project then run:
 
 ```sh
-npm install
+pnpm install
 ```
 
 ## Configuration & Usage
@@ -84,7 +84,7 @@ To configure it, create or re-use your Telegram bot and configure the bot API ke
 Run
 
 ```sh
-npm start
+pnpm start
 ```
 
 and follow the terminal instructions.  
@@ -95,7 +95,7 @@ Happy hunting! 🏹⚡️
 Per default the Chromium behind the scenes runs in headless mode. If the login fails due to CloudFlare, MM/S bot protection or you want to debug things, please launch it via
 
 ```sh
-npm start -- --headless false
+pnpm start --headless false
 ```
 
 Do **not** close the browser window. You can minimize it though.
@@ -105,7 +105,7 @@ Do **not** close the browser window. You can minimize it though.
 You can launch the bot directly with a store by supplying the store as an argument
 
 ```sh
-npm start -- --store <mmat|mmbe|mmch|mmde|mmes|mmhu|mmit|mmnl|mmpl|mmtr|saturn>
+pnpm start --store <mmat|mmbe|mmch|mmde|mmes|mmhu|mmit|mmnl|mmpl|mmtr|saturn>
 ```
 
 ### Docker
