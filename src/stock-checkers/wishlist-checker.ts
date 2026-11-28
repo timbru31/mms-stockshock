@@ -102,7 +102,7 @@ export class WishlistChecker {
   }
 
   private async performWishlistQuery(offset = this.defaultOffset): Promise<{
-    status: HTTPStatusCode;
+    status: number;
     body: WishlistResponse | null;
     retryAfterHeader?: string | null;
   }> {

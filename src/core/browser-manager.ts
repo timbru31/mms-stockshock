@@ -64,7 +64,7 @@ export class BrowserManager {
   }
 
   async launchPuppeteer(headless = true, sandbox = true, shmUsage = true): Promise<boolean> {
-    return Promise.race([this._launchPuppeteer(headless, sandbox, shmUsage), sleep(this.launchRaceTimeout, false)]);
+    return Promise.race([this.launchPuppeteerWithoutTimeout(headless, sandbox, shmUsage), sleep(this.launchRaceTimeout, false)]);
   }
 
   async logIn(email: string, password: string, headless = true): Promise<void> {
@@ -75,14 +75,21 @@ export class BrowserManager {
     }
 
     let res: {
-      status: HTTPStatusCode;
+      status: number;
       body: LoginResponse | null;
       retryAfterHeader?: string | null;
     };
     try {
       res = await Promise.race([
         this.page.evaluate(
-          async (store: Store, email: string, password: string, flowId: string, graphQLClientVersion: string, loginSHA256: string) =>
+          async (
+            store: Store,
+            loginEmail: string,
+            loginPassword: string,
+            flowId: string,
+            graphQLClientVersion: string,
+            loginSHA256: string,
+          ) =>
             fetch(`${store.baseUrl}/api/v1/graphql`, {
               credentials: "include",
               headers: {
@@ -104,8 +111,8 @@ export class BrowserManager {
               body: JSON.stringify({
                 operationName: "LoginProfileUser",
                 variables: {
-                  email,
-                  password,
+                  email: loginEmail,
+                  password: loginPassword,
                   isLoyaltyTermsVersionCheckRequired: false,
                 },
                 extensions: {
@@ -181,14 +188,21 @@ export class BrowserManager {
     }
 
     let res: {
-      status: HTTPStatusCode;
+      status: number;
       body: LoginResponse | null;
       retryAfterHeader?: string | null;
     };
     try {
       res = await Promise.race([
         this.page.evaluate(
-          async (store: Store, email: string, password: string, flowId: string, graphQLClientVersion: string, loginV2SHA256: string) =>
+          async (
+            store: Store,
+            loginEmail: string,
+            loginPassword: string,
+            flowId: string,
+            graphQLClientVersion: string,
+            loginV2SHA256: string,
+          ) =>
             fetch(`${store.baseUrl}/api/v1/graphql`, {
               credentials: "include",
               headers: {
@@ -211,8 +225,8 @@ export class BrowserManager {
                 operationName: "InitiateLoginTransaction",
                 variables: {
                   type: "EMAIL",
-                  username: email,
-                  password,
+                  username: loginEmail,
+                  password: loginPassword,
                   isLoyaltyTermsVersionCheckRequired: false,
                   isMergeLoyaltyStatusRequired: false,
                 },
@@ -284,12 +298,12 @@ export class BrowserManager {
   }
 
   async createFreshContext(): Promise<boolean> {
-    return Promise.race([this._createFreshContext(), sleep(this.freshContextRaceTimeout, false)]);
+    return Promise.race([this.createFreshContextWithoutTimeout(), sleep(this.freshContextRaceTimeout, false)]);
   }
 
   async handleResponseError(
     query: string,
-    res: { status: HTTPStatusCode; body: Response | null; retryAfterHeader?: string | null },
+    res: { status: number; body: Response | null; retryAfterHeader?: string | null },
   ): Promise<void> {
     this.logger.error(`${query} query did not succeed, status code: ${res.status}`);
     if (res.body?.errors) {
@@ -320,7 +334,7 @@ export class BrowserManager {
     }
   }
 
-  private async _launchPuppeteer(headless: boolean, sandbox: boolean, shmUsage: boolean) {
+  private async launchPuppeteerWithoutTimeout(headless: boolean, sandbox: boolean, shmUsage: boolean) {
     await this.cleanOldReferences();
 
     const args = [];
@@ -351,11 +365,11 @@ export class BrowserManager {
       args.push(`--proxy-server=${this.storeConfiguration.proxy_url}`);
     }
 
-    const options = {
-      headless: headless ? "new" : false,
+    const options: LaunchOptions = {
+      headless,
       defaultViewport: null,
       args,
-    } as LaunchOptions;
+    };
     if (process.env.PUPPETEER_EXECUTABLE_PATH) {
       options.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
     } else {
@@ -367,7 +381,7 @@ export class BrowserManager {
     return Boolean(this.browser);
   }
 
-  private async _createFreshContext() {
+  private async createFreshContextWithoutTimeout() {
     if (!this.browser) {
       this.logger.error("Unable to create fresh context, browser is undefined!");
       return false;
@@ -456,8 +470,8 @@ export class BrowserManager {
         // redefine the property with a patched descriptor
         Object.defineProperty(HTMLDivElement.prototype, "offsetHeight", {
           ...elementDescriptor,
-          get: function () {
-            if ((this as HTMLElement).id === "modernizr") {
+          get: function (this: HTMLElement) {
+            if (this.id === "modernizr") {
               return 1;
             }
 

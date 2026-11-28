@@ -107,7 +107,7 @@ export class CategoryChecker {
     category: string,
     page = this.defaultPage,
   ): Promise<{
-    status: HTTPStatusCode;
+    status: number;
     body: CategoryResponse | null;
     retryAfterHeader?: string | null;
   }> {

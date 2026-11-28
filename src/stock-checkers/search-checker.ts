@@ -108,7 +108,7 @@ export class SearchChecker {
     priceRange?: number[],
     page = this.defaultPage,
   ): Promise<{
-    status: HTTPStatusCode;
+    status: number;
     body: SearchResponse | null;
     retryAfterHeader?: string | null;
   }> {

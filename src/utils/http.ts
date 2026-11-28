@@ -1,8 +1,8 @@
-export enum HTTPStatusCode {
-  InnerError = -2,
-  Error = -1,
-  Timeout = 0,
-  OK = 200,
-  Forbidden = 403,
-  TooManyRequests = 429,
-}
+export const HTTPStatusCode = {
+  InnerError: -2,
+  Error: -1,
+  Timeout: 0,
+  OK: 200,
+  Forbidden: 403,
+  TooManyRequests: 429,
+} as const;
