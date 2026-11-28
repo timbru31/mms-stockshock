@@ -1,2 +1,10 @@
 allowBuilds:
   puppeteer: true
+
+blockExoticSubdeps: true
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  - chromium-bidi@157.0.8090-0
