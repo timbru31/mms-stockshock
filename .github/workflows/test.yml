@@ -3,7 +3,7 @@ name: Run the testsuite
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
 
 permissions:
