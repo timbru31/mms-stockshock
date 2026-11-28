@@ -2,9 +2,10 @@ import { defineConfig } from "oxlint";
 
 export default defineConfig({
   plugins: ["eslint", "typescript", "unicorn", "oxc"],
-  categories: { correctness: "error", suspicious: "error" },
+  categories: { correctness: "error", suspicious: "error", perf: "error" },
   options: { typeAware: true },
   rules: {
+    "no-await-in-loop": "off",
     "no-underscore-dangle": ["error", { allow: ["_socket"] }],
     "no-unused-vars": [
       "error",
