@@ -7,13 +7,13 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
 RUN npm install -g pnpm@12.23.0 \
     && mkdir -p /opt/mms-stockshock \
     # && adduser -D stonks
-    && useradd -ms /bin/bash stonks
+    && useradd -u 1001 -ms /bin/bash stonks
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml /opt/mms-stockshock/
 COPY dist /opt/mms-stockshock/dist
 RUN  chown -R stonks:stonks /opt/mms-stockshock
 
-USER stonks
+USER 1001
 WORKDIR /opt/mms-stockshock
 
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts
