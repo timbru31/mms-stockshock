@@ -2,7 +2,8 @@ import { defineConfig } from "oxlint";
 
 export default defineConfig({
   plugins: ["eslint", "typescript", "unicorn", "oxc"],
-  categories: { correctness: "error", suspicious: "error", perf: "error" },
+  categories: { correctness: "error", suspicious: "error", perf: "error", nursery: "error" },
+  env: { node: true, browser: true },
   options: { typeAware: true },
   rules: {
     "no-await-in-loop": "off",
