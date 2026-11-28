@@ -50,7 +50,7 @@
     "oxfmt": "^0.80.0",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.70.1"
+    "typescript-eslint": "^8.74.0"
   },
   "funding": "https://github.com/sponsors/timbru31"
 }
