@@ -27,7 +27,7 @@ export class LoggerNotifier implements Notifier {
   async notifyAdmin(message: string, error?: unknown): Promise<void> {
     this.logger.info(message + (error ? ", %O" : ""), error);
 
-    return Promise.resolve(undefined);
+    return undefined;
   }
 
   async notifyRateLimit(seconds?: number): Promise<void> {
@@ -41,7 +41,7 @@ export class LoggerNotifier implements Notifier {
 
       this.logger.info(message);
     }
-    return Promise.resolve(undefined);
+    return undefined;
   }
 
   async notifyCookies(product?: Product, cookies?: string[]): Promise<void> {
@@ -51,7 +51,7 @@ export class LoggerNotifier implements Notifier {
       }** for ${this.store.getName()}`;
       this.logger.info(message);
     }
-    return Promise.resolve(undefined);
+    return undefined;
   }
 
   async notifyStock(item?: CofrProductAggregate): Promise<void> {
@@ -77,7 +77,7 @@ export class LoggerNotifier implements Notifier {
       } for ${price} ${currency}! Go check it out: ${this.productHelper.getProductURL(item, this.store)}`;
     }
     this.logger.info(message);
-    return Promise.resolve(undefined);
+    return undefined;
   }
 
   async notifyPriceChange(item?: CofrProductAggregate, oldPrice?: number): Promise<void> {
@@ -97,7 +97,7 @@ export class LoggerNotifier implements Notifier {
 
       this.logger.info(message);
     }
-    return Promise.resolve(undefined);
+    return undefined;
   }
 
   shutdown(): void {

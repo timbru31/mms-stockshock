@@ -71,7 +71,7 @@ export class BrowserManager {
     if (!this.browser || !this.page) {
       this.reLaunchRequired = true;
       this.reLoginRequired = true;
-      throw new Error(`Puppeteer context not initialized! ${!this.page ? "Page" : "Browser"} is undefined.`);
+      throw new Error(`Puppeteer context not initialized! ${this.page ? "Browser" : "Page"} is undefined.`);
     }
 
     let res: {
@@ -185,7 +185,7 @@ export class BrowserManager {
     if (!this.browser || !this.page) {
       this.reLaunchRequired = true;
       this.reLoginRequired = true;
-      throw new Error(`Puppeteer context not initialized! ${!this.page ? "Page" : "Browser"} is undefined.`);
+      throw new Error(`Puppeteer context not initialized! ${this.page ? "Browser" : "Page"} is undefined.`);
     }
 
     let res: {
@@ -312,7 +312,7 @@ export class BrowserManager {
       this.logger.error("Error: %O", res.body.errors);
     }
     if (res.status <= HTTPStatusCode.Timeout || res.status === HTTPStatusCode.Forbidden || res.status === HTTPStatusCode.TooManyRequests) {
-      if (this.proxies.length) {
+      if (this.proxies.length > 0) {
         this.rotateProxy();
         this.reLoginRequired = true;
       }
@@ -477,6 +477,7 @@ export class BrowserManager {
               return 1;
             }
 
+            // oxlint-disable-next-line typescript/no-unsafe-return
             return elementDescriptor?.get?.apply(this);
           },
         });

@@ -41,7 +41,7 @@ export class WebSocketNotifier implements Notifier {
 
   async notifyStock(item: CofrProductAggregate | undefined): Promise<void> {
     if (!item) {
-      return Promise.resolve(undefined);
+      return undefined;
     }
     const fullAlert = this.productHelper.isProductBuyable(item, this.checkOnlineStatus, this.checkInAssortment);
     if (fullAlert) {
@@ -88,7 +88,9 @@ export class WebSocketNotifier implements Notifier {
           storeConfig.log_passwords ? password : "***"
         }`,
       );
-      wss.handleUpgrade(request, socket, head, (ws) => wss.emit("connection", ws, request));
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit("connection", ws, request);
+      });
     });
 
     const defaultPort = 8080;

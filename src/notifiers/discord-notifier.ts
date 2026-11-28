@@ -42,7 +42,9 @@ export class DiscordNotifier implements Notifier {
   constructor(store: Store, storeConfig: StoreConfiguration, logger: Logger) {
     this.store = store;
     void this.setupDiscordBot(storeConfig);
-    setTimeout(() => (this.discordBotReady = true), this.discordBotTimeout);
+    setTimeout(() => {
+      this.discordBotReady = true;
+    }, this.discordBotTimeout);
 
     this.announceCookies = storeConfig.announce_cookies ?? true;
     this.shoppingCartAlerts = storeConfig.shopping_cart_alerts ?? true;
@@ -57,7 +59,7 @@ export class DiscordNotifier implements Notifier {
     if (storeConfig.id_replacements) {
       const key = 0;
       const value = 1;
-      storeConfig.id_replacements.map((pair) => {
+      storeConfig.id_replacements.forEach((pair) => {
         const id = pair[key];
         const url = pair[value];
         this.replacements.set(id, url);
@@ -329,7 +331,7 @@ export class DiscordNotifier implements Notifier {
       this.stockRolePing = storeConfig.stock_discord_role_ping ?? storeConfig.discord_role_ping;
     }
     if (storeConfig.stock_discord_regex_role_ping) {
-      storeConfig.stock_discord_regex_role_ping.map((pair) => {
+      storeConfig.stock_discord_regex_role_ping.forEach((pair) => {
         const regexpStr = pair[key];
         const roleId = pair[value].split(",");
         const regexp = new RegExp(regexpStr, "i");
@@ -371,7 +373,7 @@ export class DiscordNotifier implements Notifier {
   }
 
   private async getRolePingsForTitle(title: string, stockChannel: TextChannel) {
-    if (this.stockRegexRolePing.size) {
+    if (this.stockRegexRolePing.size > 0) {
       let threshold = 1;
       const rolePings: string[] = [];
       for (const [regexp, ids] of this.stockRegexRolePing.entries()) {
@@ -396,7 +398,7 @@ export class DiscordNotifier implements Notifier {
   }
 
   private getChannelsForTitle(title: string) {
-    if (this.stockRegexChannel.size) {
+    if (this.stockRegexChannel.size > 0) {
       for (const [regexp, channel] of this.stockRegexChannel.entries()) {
         if (regexp.test(title)) {
           return channel;
@@ -411,16 +413,15 @@ export class DiscordNotifier implements Notifier {
       return message;
     }
 
-    if (Array.isArray(webhookRolePings) && webhookRolePings.length) {
+    if (Array.isArray(webhookRolePings) && webhookRolePings.length > 0) {
       return `${message} ${webhookRolePings
         .filter(Boolean)
         .map((webhookRolePing) => `<@&${webhookRolePing}>`)
         .join(" ")}`;
     } else if (webhookRolePings.toString()) {
       return `${message} <@&${webhookRolePings.toString()}>`;
-    } else {
-      return message;
     }
+    return message;
   }
 
   private createEmbed(item: CofrProductAggregate) {

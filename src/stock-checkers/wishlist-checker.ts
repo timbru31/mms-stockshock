@@ -110,7 +110,7 @@ export class WishlistChecker {
   }> {
     if (!this.browserManager.page) {
       this.logger.error("Unable to perform wishlist query: page is undefined!");
-      return Promise.resolve({ status: HTTPStatusCode.Error, body: null });
+      return { status: HTTPStatusCode.Error, body: null };
     }
     try {
       return await Promise.race([
@@ -249,7 +249,7 @@ export class WishlistChecker {
       ]);
     } catch (error: unknown) {
       this.logger.error("Unable to perform wishlist query: %O", error);
-      return Promise.resolve({ status: HTTPStatusCode.Error, body: null });
+      return { status: HTTPStatusCode.Error, body: null };
     }
   }
 }

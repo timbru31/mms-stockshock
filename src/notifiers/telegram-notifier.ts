@@ -34,7 +34,7 @@ export class TelegramNotifier implements Notifier {
     if (storeConfig.id_replacements) {
       const key = 0;
       const value = 1;
-      storeConfig.id_replacements.map((pair) => {
+      storeConfig.id_replacements.forEach((pair) => {
         const id = pair[key];
         const url = pair[value];
         this.replacements.set(id, url);

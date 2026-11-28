@@ -56,7 +56,7 @@ export class BasketAdder {
       return;
     }
 
-    if (this.basketProducts.size && cookieAmount) {
+    if (this.basketProducts.size > 0 && cookieAmount) {
       if (!newSession) {
         cookieAmount = this.oneCookie;
       }
@@ -189,7 +189,7 @@ export class BasketAdder {
           }
           await sleep(this.store.getSleepTime());
         }
-        if (cookies.length) {
+        if (cookies.length > 0) {
           for (const notifier of this.notifiers) {
             await notifier.notifyCookies(product, cookies);
           }

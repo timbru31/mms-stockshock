@@ -188,7 +188,7 @@ export class ProductHelper {
         if (
           this.canProductBeAddedToBasket(item, checkOnlineStatus, checkInAssortment) &&
           !cooldownManager.hasBasketCooldown(itemId) &&
-          (!cookieIds.length || cookieIds.includes(itemId))
+          (cookieIds.length === 0 || cookieIds.includes(itemId))
         ) {
           basketProducts.set(itemId, this.convertCofrProductAggregateToProduct(item, store));
         }

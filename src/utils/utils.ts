@@ -15,7 +15,6 @@ function getEmojiForLevel(level: string) {
   switch (colors.stripColors(level)) {
     case "info":
       return "🧚";
-    case "error":
     default:
       return "⚡️";
   }
@@ -24,11 +23,11 @@ function getEmojiForLevel(level: string) {
 export async function sleep(sleepTime: number): Promise<void>;
 export async function sleep<T>(sleepTime: number, returnValue: T): Promise<T>;
 export async function sleep<T>(sleepTime: number, returnValue?: T): Promise<T | undefined> {
-  return new Promise<T | undefined>((resolve) =>
+  return new Promise<T | undefined>((resolve) => {
     setTimeout(() => {
       resolve(returnValue);
-    }, sleepTime),
-  );
+    }, sleepTime);
+  });
 }
 
 export async function loadConfig(logger: Logger): Promise<ConfigModel | null> {
@@ -102,6 +101,6 @@ export function shuffle<T>(array: T[]): T[] {
 
 export function noop(): void {}
 
-export async function noopPromise(): Promise<void> {
+export function noopPromise(): Promise<void> {
   return Promise.resolve();
 }

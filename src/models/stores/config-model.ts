@@ -96,7 +96,8 @@ export interface StoreConfiguration {
 
   // SHA256 hashes for queries
   loginSHA256: string;
-  loginV2SHA256: string; // new login method
+  // new login method
+  loginV2SHA256: string;
   categorySHA256: string;
   searchSHA256: string;
   wishlistSHA256: string;

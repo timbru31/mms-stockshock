@@ -31,7 +31,9 @@ export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
     .parseAsync();
   let storeConfig: StoreConfiguration;
   let storeArgument: string;
-  if (!args.store) {
+  if (args.store) {
+    storeArgument = args.store;
+  } else {
     storeArgument = await select({
       message: "Please choose the desired store...",
       choices: [
@@ -81,8 +83,6 @@ export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
         },
       ],
     });
-  } else {
-    storeArgument = args.store;
   }
   let store: Store;
   switch (storeArgument.toLowerCase()) {
