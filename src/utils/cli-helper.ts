@@ -16,6 +16,94 @@ import { Saturn } from "../models/stores/saturn";
 import type { Store } from "../models/stores/store";
 import { select } from "@inquirer/prompts";
 
+interface StoreDefinition {
+  name: string;
+  value: string;
+  aliases: string[];
+  configKey: keyof ConfigModel;
+  create: () => Store;
+}
+
+const STORES: StoreDefinition[] = [
+  {
+    name: "MediaMarkt Austria",
+    value: "mediamarkt austria",
+    aliases: ["mmat", "mediamarktaustria", "mediamarkt austria"],
+    configKey: "mmat",
+    create: () => new MediaMarktAustria(),
+  },
+  {
+    name: "MediaMarkt Belgium",
+    value: "mediamarkt belgium",
+    aliases: ["mmbe", "mediamarktbelgium", "mediamarkt belgium"],
+    configKey: "mmbe",
+    create: () => new MediaMarktBelgium(),
+  },
+  {
+    name: "MediaMarkt Switzerland",
+    value: "mediamarkt switzerland",
+    aliases: ["mmch", "mediamarktswitzerland", "mediamarkt switzerland"],
+    configKey: "mmch",
+    create: () => new MediaMarktSwitzerland(),
+  },
+  {
+    name: "MediaMarkt Germany",
+    value: "mediamarkt germany",
+    aliases: ["mmde", "mediamarktgermany", "mediamarkt germany"],
+    configKey: "mmde",
+    create: () => new MediaMarktGermany(),
+  },
+  {
+    name: "MediaMarkt Hungary",
+    value: "mediamarkt hungary",
+    aliases: ["mmhu", "mediamarkthungary", "mediamarkt hungary"],
+    configKey: "mmhu",
+    create: () => new MediaMarktHungary(),
+  },
+  {
+    name: "MediaWorld Italy",
+    value: "mediaworld italy",
+    aliases: ["mmit", "mwit", "mediaworlditaly", "mediamarktitaly", "mediaworld italy", "mediamarkt italy"],
+    configKey: "mmit",
+    create: () => new MediaWorldItaly(),
+  },
+  {
+    name: "MediaMarkt Netherlands",
+    value: "mediamarkt netherlands",
+    aliases: ["mmnl", "mediamarktnetherlands", "mediamarkt netherlands"],
+    configKey: "mmnl",
+    create: () => new MediaMarktNetherlands(),
+  },
+  {
+    name: "MediaMarkt Poland",
+    value: "mediamarkt poland",
+    aliases: ["mmpl", "mediamarktpoland", "mediamarkt poland"],
+    configKey: "mmpl",
+    create: () => new MediaMarktPoland(),
+  },
+  {
+    name: "MediaMarkt Spain",
+    value: "mediamarkt spain",
+    aliases: ["mmes", "mediamarktspain", "mediamarkt spain"],
+    configKey: "mmes",
+    create: () => new MediaMarktSpain(),
+  },
+  {
+    name: "MediaMarkt Turkey",
+    value: "mediamarkt turkey",
+    aliases: ["mmtr", "mediamarktturkey", "mediamarkt turkey"],
+    configKey: "mmtr",
+    create: () => new MediaMarktTurkey(),
+  },
+  {
+    name: "Saturn",
+    value: "saturn",
+    aliases: ["saturn"],
+    configKey: "saturn",
+    create: () => new Saturn(),
+  },
+];
+
 export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
   store: Store;
   storeConfig: StoreConfiguration;
@@ -29,144 +117,22 @@ export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
       store: { type: "string", default: "" },
     })
     .parseAsync();
-  let storeConfig: StoreConfiguration;
-  let storeArgument: string;
-  if (args.store) {
-    storeArgument = args.store;
-  } else {
-    storeArgument = await select({
-      message: "Please choose the desired store...",
-      choices: [
-        {
-          name: "MediaMarkt Austria",
-          value: "mediamarkt austria",
-        },
-        {
-          name: "MediaMarkt Belgium",
-          value: "mediamarkt belgium",
-        },
-        {
-          name: "MediaMarkt Switzerland",
-          value: "mediamarkt switzerland",
-        },
-        {
-          name: "MediaMarkt Germany",
-          value: "mediamarkt germany",
-        },
-        {
-          name: "MediaMarkt Hungary",
-          value: "mediamarkt hungary",
-        },
-        {
-          name: "MediaWorld Italy",
-          value: "mediaworld italy",
-        },
-        {
-          name: "MediaMarkt Netherlands",
-          value: "mediamarkt netherlands",
-        },
-        {
-          name: "MediaMarkt Poland",
-          value: "mediamarkt poland",
-        },
-        {
-          name: "MediaMarkt Spain",
-          value: "mediamarkt spain",
-        },
-        {
-          name: "MediaMarkt Turkey",
-          value: "mediamarkt turkey",
-        },
-        {
-          name: "Saturn",
-          value: "saturn",
-        },
-      ],
-    });
-  }
-  let store: Store;
-  switch (storeArgument.toLowerCase()) {
-    case "mmat":
-    case "mediamarktaustria":
-    case "mediamarkt austria":
-      store = new MediaMarktAustria();
-      storeConfig = config.mmat;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmbe":
-    case "mediamarktbelgium":
-    case "mediamarkt belgium":
-      store = new MediaMarktBelgium();
-      storeConfig = config.mmbe;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmch":
-    case "mediamarktswitzerland":
-    case "mediamarkt switzerland":
-      store = new MediaMarktSwitzerland();
-      storeConfig = config.mmch;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmde":
-    case "mediamarktgermany":
-    case "mediamarkt germany":
-      store = new MediaMarktGermany();
-      storeConfig = config.mmde;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmhu":
-    case "mediamarkthungary":
-    case "mediamarkt hungary":
-      store = new MediaMarktHungary();
-      storeConfig = config.mmhu;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmit":
-    case "mwit":
-    case "mediaworlditaly":
-    case "mediamarktitaly":
-    case "mediaworld italy":
-    case "mediamarkt italy":
-      store = new MediaWorldItaly();
-      storeConfig = config.mmit;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmnl":
-    case "mediamarktnetherlands":
-    case "mediamarkt netherlands":
-      store = new MediaMarktNetherlands();
-      storeConfig = config.mmnl;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmpl":
-    case "mediamarktpoland":
-    case "mediamarkt poland":
-      store = new MediaMarktPoland();
-      storeConfig = config.mmpl;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmes":
-    case "mediamarktspain":
-    case "mediamarkt spain":
-      store = new MediaMarktSpain();
-      storeConfig = config.mmes;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "mmtr":
-    case "mediamarktturkey":
-    case "mediamarkt turkey":
-      store = new MediaMarktTurkey();
-      storeConfig = config.mmtr;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    case "saturn":
-      store = new Saturn();
-      storeConfig = config.saturn;
-      store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
-      break;
-    default:
-      throw new Error("Invalid store chosen!");
+  const storeArgument = args.store || (await promptForStore());
+  const definition = STORES.find((candidate) => candidate.aliases.includes(storeArgument.toLowerCase()));
+  if (!definition) {
+    throw new Error("Invalid store chosen!");
   }
 
+  const store = definition.create();
+  const storeConfig = config[definition.configKey];
+  store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
+
   return { store, storeConfig, args };
+}
+
+function promptForStore(): Promise<string> {
+  return select({
+    message: "Please choose the desired store...",
+    choices: STORES.map(({ name, value }) => ({ name, value })),
+  });
 }
