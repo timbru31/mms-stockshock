@@ -21,12 +21,14 @@ export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
   storeConfig: StoreConfiguration;
   args: CliArguments;
 }> {
-  const args = yargs(hideBin(process.argv)).options({
-    headless: { type: "boolean", default: true },
-    sandbox: { type: "boolean", default: true },
-    shmUsage: { type: "boolean", default: true },
-    store: { type: "string", default: "" },
-  }).argv as CliArguments;
+  const args: CliArguments = await yargs(hideBin(process.argv))
+    .options({
+      headless: { type: "boolean", default: true },
+      sandbox: { type: "boolean", default: true },
+      shmUsage: { type: "boolean", default: true },
+      store: { type: "string", default: "" },
+    })
+    .parseAsync();
   let storeConfig: StoreConfiguration;
   let storeArgument: string;
   if (!args.store) {
