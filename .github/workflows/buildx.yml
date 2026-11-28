@@ -27,7 +27,7 @@ jobs:
             - uses: pnpm/action-setup@v6.1.1
 
             - name: Prepare Node.js
-              uses: actions/setup-node@v7.0.0
+              uses: actions/setup-node@v7.1.0
               with:
                   node-version: "26"
                   cache: pnpm
@@ -72,7 +72,7 @@ jobs:
               run: echo ${{ steps.buildx.outputs.platforms }}
 
             - name: Docker Buildx (build)
-              uses: docker/build-push-action@v7.3.0
+              uses: docker/build-push-action@v7.4.0
               if: success() && !contains(github.ref, 'master')
               with:
                   push: false
@@ -90,7 +90,7 @@ jobs:
                   password: ${{ secrets.DOCKER_PASSWORD }}
 
             - name: Docker Buildx (push)
-              uses: docker/build-push-action@v7.3.0
+              uses: docker/build-push-action@v7.4.0
               if: success() && github.event_name != 'pull_request' && contains(github.ref, 'master')
               with:
                   push: true
