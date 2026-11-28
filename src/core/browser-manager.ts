@@ -475,7 +475,6 @@ export class BrowserManager {
               return 1;
             }
 
-            // oxlint-disable-next-line typescript/no-unsafe-return
             return elementDescriptor?.get?.apply(this);
           },
         });

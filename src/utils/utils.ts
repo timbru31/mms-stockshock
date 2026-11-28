@@ -100,7 +100,6 @@ export function shuffle<T>(array: T[]): T[] {
   return array;
 }
 
-// oxlint-disable-next-line typescript/no-empty-function
 export function noop(): void {}
 
 export async function noopPromise(): Promise<void> {

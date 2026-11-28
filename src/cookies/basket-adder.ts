@@ -176,9 +176,7 @@ export class BasketAdder {
 
           if (res.success) {
             try {
-              const basketCookie =
-                // oxlint-disable-next-line typescript/no-non-null-assertion
-                (await this.browserManager.browser!.cookies()).find((cookie) => cookie.name === "r");
+              const basketCookie = (await this.browserManager.browser!.cookies()).find((cookie) => cookie.name === "r");
               if (basketCookie) {
                 cookies.push(basketCookie.value);
                 this.logger.info(`Made cookie ${basketCookie.value} for product ${id}: ${this.store.baseUrl}?cookie=${basketCookie.value}`);

@@ -304,10 +304,7 @@ export class DiscordNotifier implements Notifier {
     const value = 1;
 
     if (storeConfig.stock_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch(
-        // oxlint-disable-next-line typescript/no-non-null-assertion
-        (storeConfig.stock_discord_channel ?? storeConfig.discord_channel)!,
-      );
+      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.stock_discord_channel ?? storeConfig.discord_channel)!);
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
         this.stockChannel = tempChannel;
       }
@@ -341,10 +338,7 @@ export class DiscordNotifier implements Notifier {
     }
 
     if (storeConfig.cookie_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch(
-        // oxlint-disable-next-line typescript/no-non-null-assertion
-        (storeConfig.cookie_discord_channel ?? storeConfig.discord_channel)!,
-      );
+      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.cookie_discord_channel ?? storeConfig.discord_channel)!);
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
         this.cookieChannel = tempChannel;
       }
@@ -354,10 +348,7 @@ export class DiscordNotifier implements Notifier {
     }
 
     if (storeConfig.admin_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch(
-        // oxlint-disable-next-line typescript/no-non-null-assertion
-        (storeConfig.admin_discord_channel ?? storeConfig.discord_channel)!,
-      );
+      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.admin_discord_channel ?? storeConfig.discord_channel)!);
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
         this.adminChannel = tempChannel;
       }
@@ -367,10 +358,7 @@ export class DiscordNotifier implements Notifier {
     }
 
     if (storeConfig.price_change_discord_channel ?? storeConfig.discord_channel) {
-      const tempChannel = await this.discordBot?.channels.fetch(
-        // oxlint-disable-next-line typescript/no-non-null-assertion
-        (storeConfig.price_change_discord_channel ?? storeConfig.discord_channel)!,
-      );
+      const tempChannel = await this.discordBot?.channels.fetch((storeConfig.price_change_discord_channel ?? storeConfig.discord_channel)!);
       if (((channel): channel is TextChannel => channel?.type === ChannelType.GuildText)(tempChannel)) {
         this.priceChangeChannel = tempChannel;
       }
