@@ -52,6 +52,7 @@ export class WishlistChecker {
     let basketProducts = new Map<string, Product>();
 
     const res = await this.performWishlistQuery();
+    // oxlint-disable-next-line typescript/prefer-optional-chain
     if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
       await this.browserManager.handleResponseError("WishlistItems", res);
     } else {
@@ -77,6 +78,7 @@ export class WishlistChecker {
           await sleep(this.store.getSleepTime());
           const newOffset = additionalQueryCalls * this.MAX_ITEMS_PER_QUERY;
           const innerResponse = await this.performWishlistQuery(newOffset);
+          // oxlint-disable-next-line typescript/prefer-optional-chain
           if (innerResponse.status !== HTTPStatusCode.OK || !innerResponse.body || innerResponse.body.errors) {
             await this.browserManager.handleResponseError("WishlistItems", innerResponse);
             if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {

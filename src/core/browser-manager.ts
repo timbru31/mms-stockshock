@@ -162,6 +162,7 @@ export class BrowserManager {
       res = { status: HTTPStatusCode.Error, body: null };
       this.logger.error("Error, %O", e);
     }
+    // oxlint-disable-next-line typescript/prefer-optional-chain
     if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
       if (headless) {
         await this.handleResponseError("Login", res);
@@ -279,6 +280,7 @@ export class BrowserManager {
       res = { status: HTTPStatusCode.Error, body: null };
       this.logger.error("Error, %O", e);
     }
+    // oxlint-disable-next-line typescript/prefer-optional-chain
     if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
       if (headless) {
         await this.handleResponseError("LoginV2", res);

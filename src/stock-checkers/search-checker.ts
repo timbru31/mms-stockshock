@@ -51,6 +51,7 @@ export class SearchChecker {
 
     const outerSearchResponse = await this.performSearchQuery(search, priceRange);
 
+    // oxlint-disable-next-line typescript/prefer-optional-chain
     if (outerSearchResponse.status !== HTTPStatusCode.OK || !outerSearchResponse.body || outerSearchResponse.body.errors) {
       await this.browserManager.handleResponseError("SearchV4", outerSearchResponse);
     } else {
@@ -75,6 +76,7 @@ export class SearchChecker {
         for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
           await sleep(this.store.getSleepTime());
           const innerSearchResponse = await this.performSearchQuery(search, priceRange, additionalQueryCalls);
+          // oxlint-disable-next-line typescript/prefer-optional-chain
           if (innerSearchResponse.status !== HTTPStatusCode.OK || !innerSearchResponse.body || innerSearchResponse.body.errors) {
             await this.browserManager.handleResponseError("SearchV4", innerSearchResponse);
             if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {

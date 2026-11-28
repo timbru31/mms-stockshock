@@ -51,6 +51,7 @@ export class CategoryChecker {
 
     const outerCategoryResponse = await this.performCategoryQuery(category);
 
+    // oxlint-disable-next-line typescript/prefer-optional-chain
     if (outerCategoryResponse.status !== HTTPStatusCode.OK || !outerCategoryResponse.body || outerCategoryResponse.body.errors) {
       await this.browserManager.handleResponseError("CategoryV4", outerCategoryResponse);
     } else {
@@ -75,6 +76,7 @@ export class CategoryChecker {
         for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
           await sleep(this.store.getSleepTime());
           const innerCategoryResponse = await this.performCategoryQuery(category, additionalQueryCalls);
+          // oxlint-disable-next-line typescript/prefer-optional-chain
           if (innerCategoryResponse.status !== HTTPStatusCode.OK || !innerCategoryResponse.body || innerCategoryResponse.body.errors) {
             await this.browserManager.handleResponseError("CategoryV4", innerCategoryResponse);
             if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
