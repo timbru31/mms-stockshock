@@ -9,7 +9,7 @@
     "prestart": "pnpm run build",
     "start": "node dist/src/index.js",
     "lint": "pnpm test",
-    "test": "eslint src/** && oxfmt --check",
+    "test": "oxlint && oxfmt --check",
     "prepare": "husky"
   },
   "repository": "timbru31/mms-stockshock",
@@ -39,7 +39,6 @@
     "yargs": "^18.2.0"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@types/user-agents": "^1.0.4",
     "@types/ws": "^8.18.2",
@@ -47,8 +46,9 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
     "oxfmt": "^0.80.0",
-    "typescript": "^7.0.2",
-    "typescript-eslint": "^8.74.0"
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2008",
+    "typescript": "^7.0.2"
   },
   "funding": "https://github.com/sponsors/timbru31"
 }
