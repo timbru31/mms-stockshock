@@ -19,7 +19,7 @@
     "bugs": "https://github.com/timbru31/mms-stockshock/issues",
     "homepage": "https://github.com/timbru31/mms-stockshock#readme",
     "engines": {
-        "node": ">=24"
+        "node": ">=26"
     },
     "dependencies": {
         "@aws-sdk/client-dynamodb": "^3.1176.0",
