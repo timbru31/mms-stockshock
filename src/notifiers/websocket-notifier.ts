@@ -129,7 +129,7 @@ export class WebSocketNotifier implements Notifier {
         }
 
         this.logger.info(
-          `🏓 Sending stock ping to client (${(client as WebSocketExtended)._socket.remoteAddress ?? ""}) with ready state ${
+          `🏓 Sending stock ping to client (${(isWebSocketExtended(client) ? client._socket.remoteAddress : undefined) ?? ""}) with ready state ${
             client.readyState
           }`,
         );
@@ -147,4 +147,8 @@ export class WebSocketNotifier implements Notifier {
 
 interface WebSocketExtended extends WebSocket {
   _socket: Socket;
+}
+
+function isWebSocketExtended(client: WebSocket): client is WebSocketExtended {
+  return "_socket" in client;
 }
