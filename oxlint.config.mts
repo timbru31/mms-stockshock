@@ -5,6 +5,7 @@ export default defineConfig({
   categories: { correctness: "error", suspicious: "error" },
   options: { typeAware: true },
   rules: {
+    "no-underscore-dangle": ["error", { allow: ["_socket"] }],
     "no-unused-vars": [
       "error",
       {
