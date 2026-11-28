@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { Logger } from "winston";
 import type { BrowserManager } from "../core/browser-manager";
 import type { CooldownManager } from "../core/cooldown-manager";
@@ -8,9 +7,17 @@ import type { WishlistResponse } from "../models/api/wishlist-response";
 import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
+import {
+  buildCofrConfig,
+  buildExtensions,
+  buildGraphQLGetRequest,
+  fetchInBrowser,
+  type GraphQLRequest,
+  type GraphQLResponse,
+} from "../utils/graphql";
 import { HTTPStatusCode } from "../utils/http";
 import { ProductHelper } from "../utils/product-helper";
-import { GRAPHQL_CLIENT_VERSION, sleep } from "../utils/utils";
+import { sleep } from "../utils/utils";
 
 export class WishlistChecker {
   // This is set by MM/S and a fixed constant
@@ -103,145 +110,14 @@ export class WishlistChecker {
     return basketProducts;
   }
 
-  private async performWishlistQuery(offset = this.defaultOffset): Promise<{
-    status: number;
-    body: WishlistResponse | null;
-    retryAfterHeader?: string | null;
-  }> {
+  private async performWishlistQuery(offset = this.defaultOffset): Promise<GraphQLResponse<WishlistResponse>> {
     if (!this.browserManager.page) {
       this.logger.error("Unable to perform wishlist query: page is undefined!");
       return { status: HTTPStatusCode.Error, body: null };
     }
     try {
       return await Promise.race([
-        this.browserManager.page.evaluate(
-          async (store: Store, pageOffset: number, flowId: string, graphQLClientVersion: string, wishlistSHA256: string) => {
-            const params = new URLSearchParams({
-              operationName: "WishlistItems",
-              variables: JSON.stringify({
-                shouldFetchBasket: true,
-                isArtificialScarcityActive: true,
-                limit: 24,
-                offset: pageOffset,
-                hasMarketplace: true,
-                locale: `${store.languageCode}-${store.countryCode}`,
-                salesLine: store.salesLine,
-                isRefurbishedGoodsActive: true,
-                isPdpFaqSectionActive: true,
-                shouldIncludeYourekoRatingExp1150: true,
-                isDemonstrationModelAvailabilityActive: false,
-                isCrossLinkingActive: false,
-                priceAlertsFilter: [],
-                cofrConfig: {
-                  isEnabled: true,
-                  baseDomain: store.baseUrl,
-                  channel: "DESKTOP",
-                  isLegacyDataExcluded: false,
-                  features: {
-                    badges: {
-                      isFreeShippingBadgeIncluded: false,
-                    },
-                    crossSalesLine: {
-                      isEnabled: true,
-                      isOutputForced: false,
-                    },
-                    onlineStatus: {
-                      isPermanentlyNaIndexEnabled: true,
-                    },
-                    pickup: {
-                      isStrictPickupDisplayStatusEnabled: false,
-                    },
-                    price: {
-                      strikePriceTypes: [
-                        {
-                          strikePriceType: "lop",
-                        },
-                        {
-                          strikePriceType: "rrp",
-                          shouldBeStruck: true,
-                          showDiscountBadge: true,
-                          isLegalTextInlineAllowed: false,
-                        },
-                      ],
-                      isBasePriceRequiredFlagRespected: false,
-                      isDiscountLabelEnabled: true,
-                      isDiscountPercentageShown: true,
-                      isDisplayPriceWithStrikePriceRrpThemed: true,
-                      isLongerStrikePricePrefixAllowed: false,
-                      isPromoPriceFiltered: true,
-                      isPromoPriceUsedAsDisplayPriceInApp: false,
-                      isHistoryChartEnabled: false,
-                      discountPercentageMinimum: 10,
-                      discountPercentageMinimumFractionDigits: 0,
-                    },
-                    delivery: {
-                      isDeliveryStatusByEarliestDateEnabled: true,
-                      isLocationSourcingEnabled: true,
-                    },
-                    refurbishedGoods: {
-                      isEnabled: true,
-                    },
-                  },
-                },
-              }),
-              extensions: JSON.stringify({
-                persistedQuery: {
-                  version: 1,
-                  sha256Hash: wishlistSHA256,
-                },
-                pwa: {
-                  captureChannel: "DESKTOP",
-                  salesLine: store.salesLine,
-                  country: store.countryCode,
-                  language: store.languageCode,
-                  globalLoyaltyProgram: true,
-                  isOneAccountProgramActive: true,
-                  shouldInactiveContractsBeHidden: true,
-                  isUsingXccCustomerComponent: true,
-                  isCheckoutPhoneCompareActive: true,
-                },
-              }),
-            });
-            return fetch(`${store.baseUrl}/api/v1/graphql?${params}`, {
-              credentials: "include",
-              headers: {
-                "content-type": "application/json",
-                "apollographql-client-name": "pwa-client-pqm",
-                "apollographql-client-version": graphQLClientVersion,
-                "x-operation": "WishlistItems",
-                "x-cacheable": "false",
-                "x-mms-language": store.languageCode,
-                "x-mms-country": store.countryCode,
-                "x-mms-salesline": store.salesLine,
-                "x-flow-id": flowId,
-                Pragma: "no-cache",
-                "Cache-Control": "no-cache",
-              },
-              referrer: `${store.baseUrl}/`,
-              method: "GET",
-              mode: "cors",
-            })
-              .then(async (res) =>
-                res
-                  .json()
-                  .then((data: WishlistResponse) => ({
-                    status: res.status,
-                    body: data,
-                  }))
-                  .catch((_: unknown) => ({
-                    status: res.status,
-                    body: null,
-                    retryAfterHeader: res.headers.get("Retry-After"),
-                  })),
-              )
-              .catch((_: unknown) => ({ status: -2, body: null }));
-          },
-          this.store,
-          offset,
-          randomUUID(),
-          GRAPHQL_CLIENT_VERSION,
-          this.storeConfiguration.wishlistSHA256,
-        ),
+        this.browserManager.page.evaluate(fetchInBrowser<WishlistResponse>, this.buildWishlistRequest(offset)),
         sleep(this.wishlistRaceTimeout, {
           status: HTTPStatusCode.Timeout,
           body: { errors: "Timeout" },
@@ -251,5 +127,31 @@ export class WishlistChecker {
       this.logger.error("Unable to perform wishlist query: %O", error);
       return { status: HTTPStatusCode.Error, body: null };
     }
+  }
+
+  private buildWishlistRequest(offset: number): GraphQLRequest {
+    const variables = {
+      shouldFetchBasket: true,
+      isArtificialScarcityActive: true,
+      limit: 24,
+      offset,
+      hasMarketplace: true,
+      locale: `${this.store.languageCode}-${this.store.countryCode}`,
+      salesLine: this.store.salesLine,
+      isRefurbishedGoodsActive: true,
+      isPdpFaqSectionActive: true,
+      shouldIncludeYourekoRatingExp1150: true,
+      isDemonstrationModelAvailabilityActive: false,
+      isCrossLinkingActive: false,
+      priceAlertsFilter: [],
+      cofrConfig: buildCofrConfig(this.store, true),
+    };
+    return buildGraphQLGetRequest(
+      this.store,
+      "WishlistItems",
+      false,
+      variables,
+      buildExtensions(this.store, this.storeConfiguration.wishlistSHA256, false),
+    );
   }
 }

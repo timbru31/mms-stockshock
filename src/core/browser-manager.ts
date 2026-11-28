@@ -1,5 +1,4 @@
 import { confirm } from "@inquirer/prompts";
-import { randomUUID } from "node:crypto";
 import { Server } from "proxy-chain";
 import type { Browser, LaunchOptions, Page } from "puppeteer";
 import puppeteer from "puppeteer-extra";
@@ -11,8 +10,11 @@ import type { Response } from "../models/api/response";
 import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
+import { buildLoginRequest, buildLoginV2Request } from "./login-requests";
+import { patchHairlineDetection, resolveGraphQLClientVersion } from "./page-helpers";
+import { fetchInBrowser, type GraphQLRequest, type GraphQLResponse } from "../utils/graphql";
 import { HTTPStatusCode } from "../utils/http";
-import { GRAPHQL_CLIENT_VERSION, setGraphQLClientVersion, shuffle, sleep } from "../utils/utils";
+import { shuffle, sleep } from "../utils/utils";
 
 export class BrowserManager {
   reLoginRequired = true;
@@ -68,209 +70,28 @@ export class BrowserManager {
   }
 
   async logIn(email: string, password: string, headless = true): Promise<void> {
-    if (!this.browser || !this.page) {
-      this.reLaunchRequired = true;
-      this.reLoginRequired = true;
-      throw new Error(`Puppeteer context not initialized! ${this.page ? "Browser" : "Page"} is undefined.`);
-    }
-
-    let res: {
-      status: number;
-      body: LoginResponse | null;
-      retryAfterHeader?: string | null;
-    };
-    try {
-      res = await Promise.race([
-        this.page.evaluate(
-          async (
-            store: Store,
-            loginEmail: string,
-            loginPassword: string,
-            flowId: string,
-            graphQLClientVersion: string,
-            loginSHA256: string,
-          ) =>
-            fetch(`${store.baseUrl}/api/v1/graphql`, {
-              credentials: "include",
-              headers: {
-                "content-type": "application/json",
-                "apollographql-client-name": "pwa-client-pqm",
-                "apollographql-client-version": graphQLClientVersion,
-                "x-operation": "LoginProfileUser",
-                "x-cacheable": "false",
-                "x-mms-language": store.languageCode,
-                "x-mms-country": store.countryCode,
-                "x-mms-salesline": store.salesLine,
-                "x-flow-id": flowId,
-                Pragma: "no-cache",
-                "Cache-Control": "no-cache",
-              },
-              referrer: `${store.baseUrl}/`,
-              method: "POST",
-              mode: "cors",
-              body: JSON.stringify({
-                operationName: "LoginProfileUser",
-                variables: {
-                  email: loginEmail,
-                  password: loginPassword,
-                  isLoyaltyTermsVersionCheckRequired: false,
-                },
-                extensions: {
-                  pwa: {
-                    captureChannel: "DESKTOP",
-                    country: store.countryCode,
-                    globalLoyaltyProgram: true,
-                    isMdpActive: true,
-                    isOneAccountProgramActive: true,
-                    language: store.languageCode,
-                    salesLine: store.salesLine,
-                  },
-                  persistedQuery: {
-                    version: 1,
-                    sha256Hash: loginSHA256,
-                  },
-                },
-              }),
-            })
-              .then(async (loginResponse) =>
-                loginResponse
-                  .json()
-                  .then((data: LoginResponse) => ({
-                    status: loginResponse.status,
-                    body: data,
-                  }))
-                  .catch((_: unknown) => ({
-                    status: loginResponse.status,
-                    body: null,
-                    retryAfterHeader: loginResponse.headers.get("Retry-After"),
-                  })),
-              )
-              .catch((_: unknown) => ({ status: -2, body: null })),
-          this.store,
-          email,
-          password,
-          randomUUID(),
-          GRAPHQL_CLIENT_VERSION,
-          this.storeConfiguration.loginSHA256,
-        ),
-        sleep(this.loginRaceTimeout, {
-          status: HTTPStatusCode.Timeout,
-          body: { errors: "Timeout" },
-        }),
-      ]);
-    } catch (e: unknown) {
-      res = { status: HTTPStatusCode.Error, body: null };
-      this.logger.error("Error, %O", e);
-    }
-    // oxlint-disable-next-line typescript/prefer-optional-chain
-    if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
-      if (headless) {
-        await this.handleResponseError("Login", res);
-        for (const notifier of this.notifiers) {
-          await notifier.notifyAdmin(`😵 Login did not succeed. Status ${res.status}`);
-        }
-        this.loggedIn = false;
-        this.reLoginRequired = true;
-        throw new Error(`Login did not succeed. Status ${res.status}`);
-      }
-      await confirm({
-        message: "Login did not succeed, please check browser for captcha and log in manually. Then hit enter...",
-      });
-    }
-    this.loggedIn = true;
-    this.reLoginRequired = false;
+    await this.performLogin("Login", () => buildLoginRequest(this.store, email, password, this.storeConfiguration.loginSHA256), headless);
   }
 
   async logInV2(email: string, password: string, headless = true): Promise<void> {
+    await this.performLogin(
+      "LoginV2",
+      () => buildLoginV2Request(this.store, email, password, this.storeConfiguration.loginV2SHA256),
+      headless,
+    );
+  }
+
+  private async performLogin(query: string, buildRequest: () => GraphQLRequest, headless: boolean): Promise<void> {
     if (!this.browser || !this.page) {
       this.reLaunchRequired = true;
       this.reLoginRequired = true;
       throw new Error(`Puppeteer context not initialized! ${this.page ? "Browser" : "Page"} is undefined.`);
     }
 
-    let res: {
-      status: number;
-      body: LoginResponse | null;
-      retryAfterHeader?: string | null;
-    };
+    let res: GraphQLResponse<LoginResponse>;
     try {
       res = await Promise.race([
-        this.page.evaluate(
-          async (
-            store: Store,
-            loginEmail: string,
-            loginPassword: string,
-            flowId: string,
-            graphQLClientVersion: string,
-            loginV2SHA256: string,
-          ) =>
-            fetch(`${store.baseUrl}/api/v1/graphql`, {
-              credentials: "include",
-              headers: {
-                "content-type": "application/json",
-                "apollographql-client-name": "pwa-client-pqm",
-                "apollographql-client-version": graphQLClientVersion,
-                "x-operation": "InitiateLoginTransaction",
-                "x-cacheable": "false",
-                "x-mms-language": store.languageCode,
-                "x-mms-country": store.countryCode,
-                "x-mms-salesline": store.salesLine,
-                "x-flow-id": flowId,
-                Pragma: "no-cache",
-                "Cache-Control": "no-cache",
-              },
-              referrer: `${store.baseUrl}/`,
-              method: "POST",
-              mode: "cors",
-              body: JSON.stringify({
-                operationName: "InitiateLoginTransaction",
-                variables: {
-                  type: "EMAIL",
-                  username: loginEmail,
-                  password: loginPassword,
-                  isLoyaltyTermsVersionCheckRequired: false,
-                  isMergeLoyaltyStatusRequired: false,
-                },
-                extensions: {
-                  pwa: {
-                    captureChannel: "DESKTOP",
-                    country: store.countryCode,
-                    globalLoyaltyProgram: true,
-                    isCheckoutPhoneCompareActive: true,
-                    isOneAccountProgramActive: true,
-                    isUsingXccCustomerComponent: true,
-                    language: store.languageCode,
-                    salesLine: store.salesLine,
-                    shouldInactiveContractsBeHidden: true,
-                  },
-                  persistedQuery: {
-                    version: 1,
-                    sha256Hash: loginV2SHA256,
-                  },
-                },
-              }),
-            })
-              .then(async (loginResponse) =>
-                loginResponse
-                  .json()
-                  .then((data: LoginResponse) => ({
-                    status: loginResponse.status,
-                    body: data,
-                  }))
-                  .catch((_: unknown) => ({
-                    status: loginResponse.status,
-                    body: null,
-                    retryAfterHeader: loginResponse.headers.get("Retry-After"),
-                  })),
-              )
-              .catch((_: unknown) => ({ status: -2, body: null })),
-          this.store,
-          email,
-          password,
-          randomUUID(),
-          GRAPHQL_CLIENT_VERSION,
-          this.storeConfiguration.loginV2SHA256,
-        ),
+        this.page.evaluate(fetchInBrowser<LoginResponse>, buildRequest()),
         sleep(this.loginRaceTimeout, {
           status: HTTPStatusCode.Timeout,
           body: { errors: "Timeout" },
@@ -283,7 +104,7 @@ export class BrowserManager {
     // oxlint-disable-next-line typescript/prefer-optional-chain
     if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
       if (headless) {
-        await this.handleResponseError("LoginV2", res);
+        await this.handleResponseError(query, res);
         for (const notifier of this.notifiers) {
           await notifier.notifyAdmin(`😵 Login did not succeed. Status ${res.status}`);
         }
@@ -394,27 +215,7 @@ export class BrowserManager {
       this.page = undefined;
     }
     this.page = await this.browser.newPage();
-    await this.page.setUserAgent({
-      userAgent: new UserAgent().toString(),
-    });
-    await this.patchHairlineDetection();
-
-    if (this.storeConfiguration.proxy_url && this.storeConfiguration.proxy_username && this.storeConfiguration.proxy_password) {
-      await this.page.authenticate({
-        username: this.storeConfiguration.proxy_username,
-        password: this.storeConfiguration.proxy_password,
-      });
-    }
-
-    const client = await this.page.createCDPSession();
-    await client.send("Network.clearBrowserCookies");
-
-    // This is the fastest site to render without any JS or CSS bloat
-    await this.page.setJavaScriptEnabled(false);
-    await this.page.setViewport({
-      width: this.baseWidth + Math.floor(Math.random() * this.randomFactor),
-      height: this.baseHeight + Math.floor(Math.random() * this.randomFactor),
-    });
+    await this.configurePage(this.page);
     const startUrl = this.storeConfiguration.start_url?.trim().length
       ? this.storeConfiguration.start_url
       : `${this.store.baseUrl}/${this.store.languageCode}/legal`;
@@ -423,7 +224,7 @@ export class BrowserManager {
         waitUntil: "networkidle0",
         timeout: 5000,
       });
-      if (!(await this.resolveGraphQLClientVersion(startUrl))) {
+      if (!(await resolveGraphQLClientVersion(this.page, this.storeConfiguration, this.logger, startUrl))) {
         this.rotateProxy();
         return false;
       }
@@ -439,52 +240,28 @@ export class BrowserManager {
     return Boolean(this.page);
   }
 
-  private async resolveGraphQLClientVersion(startUrl: string): Promise<boolean> {
-    const graphqlClientVersion = await this.page?.evaluate(() => {
-      const versionMetaTag = document.querySelector("meta[name='version']");
-      return versionMetaTag?.getAttribute("content")?.trim() ?? null;
+  private async configurePage(page: Page): Promise<void> {
+    await page.setUserAgent({
+      userAgent: new UserAgent().toString(),
     });
+    await patchHairlineDetection(page, this.logger);
 
-    if (graphqlClientVersion) {
-      setGraphQLClientVersion(graphqlClientVersion);
-      this.logger.info(`Using GraphQL client version ${graphqlClientVersion}`);
-      return true;
-    }
-
-    if (this.storeConfiguration.graphql_version) {
-      setGraphQLClientVersion(this.storeConfiguration.graphql_version);
-      this.logger.warn(`Unable to resolve GraphQL client version from ${startUrl}, falling back to configured value`);
-      this.logger.info(`Using GraphQL client version ${this.storeConfiguration.graphql_version}`);
-      return true;
-    }
-
-    this.logger.error(`Unable to resolve GraphQL client version from ${startUrl}, no fallback graphql_version configured`);
-    return false;
-  }
-
-  // See https://intoli.com/blog/making-chrome-headless-undetectable/
-  private async patchHairlineDetection() {
-    try {
-      await this.page?.evaluateOnNewDocument(() => {
-        // store the existing descriptor
-        const elementDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
-
-        // redefine the property with a patched descriptor
-        Object.defineProperty(HTMLDivElement.prototype, "offsetHeight", {
-          ...elementDescriptor,
-          get: function (this: HTMLElement) {
-            if (this.id === "modernizr") {
-              return 1;
-            }
-
-            // oxlint-disable-next-line typescript/no-unsafe-return
-            return elementDescriptor?.get?.apply(this);
-          },
-        });
+    if (this.storeConfiguration.proxy_url && this.storeConfiguration.proxy_username && this.storeConfiguration.proxy_password) {
+      await page.authenticate({
+        username: this.storeConfiguration.proxy_username,
+        password: this.storeConfiguration.proxy_password,
       });
-    } catch (e: unknown) {
-      this.logger.error("Unable to patch hairline detection, error %O", e);
     }
+
+    const client = await page.createCDPSession();
+    await client.send("Network.clearBrowserCookies");
+
+    // This is the fastest site to render without any JS or CSS bloat
+    await page.setJavaScriptEnabled(false);
+    await page.setViewport({
+      width: this.baseWidth + Math.floor(Math.random() * this.randomFactor),
+      height: this.baseHeight + Math.floor(Math.random() * this.randomFactor),
+    });
   }
 
   private async cleanOldReferences() {
