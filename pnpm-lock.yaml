@@ -219,8 +219,8 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
       user-agents:
-        specifier: ^2.1.253
-        version: 2.1.253
+        specifier: ^2.1.255
+        version: 2.1.255
       winston:
         specifier: ^3.19.0
         version: 3.19.0
@@ -1658,8 +1658,8 @@ packages:
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
 
-  user-agents@2.1.253:
-    resolution: {integrity: sha512-dY9hHM5p7qPaAgv4yQiTq7x8FaCF/U3Y45frUxBB81T54be6mwnNMD4mugAAfKsEKFIVN1xuT7XYhIDxd0mhzA==}
+  user-agents@2.1.255:
+    resolution: {integrity: sha512-Q0LbZLKPJRC+TvIVMiJpUmydhEeJoZtjF8drHNlfuy16QHAyjNsJn1KSgcBK6mrejir2hKvBVU/b24sR5DJNBQ==}
     engines: {node: '>=18'}
 
   util-deprecate@1.0.2:
@@ -3147,7 +3147,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  user-agents@2.1.253: {}
+  user-agents@2.1.255: {}
 
   util-deprecate@1.0.2: {}
 
