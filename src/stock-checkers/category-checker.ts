@@ -45,7 +45,7 @@ export class CategoryChecker {
   async checkCategory(category: string, categoryRegex?: string): Promise<Map<string, Product>> {
     let categoryRegExp: RegExp | null = null;
     if (categoryRegex) {
-      categoryRegExp = new RegExp(categoryRegex, "i");
+      categoryRegExp = new RegExp(categoryRegex, "iu");
     }
     let basketProducts = new Map<string, Product>();
 

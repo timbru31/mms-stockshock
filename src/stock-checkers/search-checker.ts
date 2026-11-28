@@ -45,7 +45,7 @@ export class SearchChecker {
   async checkSearch(search: string, searchRegex?: string, priceRange?: number[]): Promise<Map<string, Product>> {
     let searchRegexp: RegExp | null = null;
     if (searchRegex) {
-      searchRegexp = new RegExp(searchRegex, "i");
+      searchRegexp = new RegExp(searchRegex, "iu");
     }
     let basketProducts = new Map<string, Product>();
 

@@ -322,7 +322,7 @@ export class DiscordNotifier implements Notifier {
             tempChannels.push(tempChannel);
           }
         }
-        const regexp = new RegExp(regexpStr, "i");
+        const regexp = new RegExp(regexpStr, "iu");
         this.stockRegexChannel.set(regexp, tempChannels);
       });
     }
@@ -334,7 +334,7 @@ export class DiscordNotifier implements Notifier {
       storeConfig.stock_discord_regex_role_ping.forEach((pair) => {
         const regexpStr = pair[key];
         const roleId = pair[value].split(",");
-        const regexp = new RegExp(regexpStr, "i");
+        const regexp = new RegExp(regexpStr, "iu");
         this.stockRegexRolePing.set(regexp, roleId);
       });
     }
