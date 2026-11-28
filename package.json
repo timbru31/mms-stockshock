@@ -6,7 +6,6 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
-    "start:dev": "ts-node src/index.ts",
     "prestart": "pnpm run build",
     "start": "node dist/src/index.js",
     "lint": "pnpm test",
@@ -48,8 +47,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
     "oxfmt": "^0.80.0",
-    "ts-node": "^10.9.2",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.74.0"
   },
   "funding": "https://github.com/sponsors/timbru31"
