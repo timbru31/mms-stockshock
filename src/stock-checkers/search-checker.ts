@@ -51,48 +51,53 @@ export class SearchChecker {
   }
 
   async checkSearch(search: string, searchRegex?: string, priceRange?: number[]): Promise<Map<string, Product>> {
-    let searchRegexp: RegExp | null = null;
-    if (searchRegex) {
-      searchRegexp = new RegExp(searchRegex, "iu");
-    }
-    let basketProducts = new Map<string, Product>();
+    const searchRegexp = searchRegex ? new RegExp(searchRegex, "iu") : null;
 
     const outerSearchResponse = await this.performSearchQuery(search, priceRange);
 
     // oxlint-disable-next-line typescript/prefer-optional-chain
     if (outerSearchResponse.status !== HTTPStatusCode.OK || !outerSearchResponse.body || outerSearchResponse.body.errors) {
       await this.browserManager.handleResponseError("SearchV4", outerSearchResponse);
-    } else {
-      const totalPages = outerSearchResponse.body.data?.searchV4.paging.pageCount;
-
-      let products = outerSearchResponse.body.data?.searchV4.products
-        ?.map((item) => item.cofrProductAggregate)
-        .filter((item) => !searchRegexp || searchRegexp.test(item.cofrCoreFeature?.productName ?? ""));
-      let items = await this.checkProducts(products);
-      basketProducts = new Map([...basketProducts, ...items]);
-
-      if (totalPages && !Number.isNaN(totalPages) && totalPages > 1) {
-        for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
-          await sleep(this.store.getSleepTime());
-          const innerSearchResponse = await this.performSearchQuery(search, priceRange, additionalQueryCalls);
-          // oxlint-disable-next-line typescript/prefer-optional-chain
-          if (innerSearchResponse.status !== HTTPStatusCode.OK || !innerSearchResponse.body || innerSearchResponse.body.errors) {
-            await this.browserManager.handleResponseError("SearchV4", innerSearchResponse);
-            if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
-              break;
-            }
-          } else {
-            products = innerSearchResponse.body.data?.searchV4.products
-              ?.map((item) => item.cofrProductAggregate)
-              .filter((item) => !searchRegexp || searchRegexp.test(item.cofrCoreFeature?.productName ?? ""));
-            items = await this.checkProducts(products);
-            basketProducts = new Map([...basketProducts, ...items]);
-          }
-        }
-      }
+      return new Map<string, Product>();
     }
 
+    const basketProducts = await this.checkProducts(this.filterProducts(outerSearchResponse.body, searchRegexp));
+    const totalPages = outerSearchResponse.body.data?.searchV4.paging.pageCount;
+    if (totalPages && !Number.isNaN(totalPages) && totalPages > 1) {
+      const additionalProducts = await this.checkAdditionalPages(search, totalPages, searchRegexp, priceRange);
+      return new Map([...basketProducts, ...additionalProducts]);
+    }
     return basketProducts;
+  }
+
+  private async checkAdditionalPages(
+    search: string,
+    totalPages: number,
+    searchRegexp: RegExp | null,
+    priceRange?: number[],
+  ): Promise<Map<string, Product>> {
+    let basketProducts = new Map<string, Product>();
+    for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
+      await sleep(this.store.getSleepTime());
+      const innerSearchResponse = await this.performSearchQuery(search, priceRange, additionalQueryCalls);
+      // oxlint-disable-next-line typescript/prefer-optional-chain
+      if (innerSearchResponse.status !== HTTPStatusCode.OK || !innerSearchResponse.body || innerSearchResponse.body.errors) {
+        await this.browserManager.handleResponseError("SearchV4", innerSearchResponse);
+        if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
+          break;
+        }
+        continue;
+      }
+      const items = await this.checkProducts(this.filterProducts(innerSearchResponse.body, searchRegexp));
+      basketProducts = new Map([...basketProducts, ...items]);
+    }
+    return basketProducts;
+  }
+
+  private filterProducts(body: SearchResponse, searchRegexp: RegExp | null): CofrProductAggregate[] | undefined {
+    return body.data?.searchV4.products
+      ?.map((item) => item.cofrProductAggregate)
+      .filter((item) => !searchRegexp || searchRegexp.test(item.cofrCoreFeature?.productName ?? ""));
   }
 
   private checkProducts(products: CofrProductAggregate[] | undefined): Promise<Map<string, Product>> {

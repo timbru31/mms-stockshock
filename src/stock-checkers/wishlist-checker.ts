@@ -57,40 +57,49 @@ export class WishlistChecker {
     if (!this.browserManager.loggedIn) {
       throw new Error("Not logged in!");
     }
-    let basketProducts = new Map<string, Product>();
 
     const res = await this.performWishlistQuery();
     // oxlint-disable-next-line typescript/prefer-optional-chain
     if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
       await this.browserManager.handleResponseError("WishlistItems", res);
-    } else {
-      const totalItems = res.body.data?.wishlistItems?.total;
-      if (!totalItems) {
-        throw new Error("Nothing on wishlist!");
-      }
-      let items = await this.checkProducts(res.body.data?.wishlistItems?.items.map((item) => item.cofrProductAggregate));
-      basketProducts = new Map([...basketProducts, ...items]);
+      return new Map<string, Product>();
+    }
 
-      if (totalItems > this.MAX_ITEMS_PER_QUERY) {
-        const remainingQueryCalls = Math.ceil((totalItems - this.MAX_ITEMS_PER_QUERY) / this.MAX_ITEMS_PER_QUERY);
-        for (let additionalQueryCalls = 1; additionalQueryCalls <= remainingQueryCalls; additionalQueryCalls += 1) {
-          await sleep(this.store.getSleepTime());
-          const newOffset = additionalQueryCalls * this.MAX_ITEMS_PER_QUERY;
-          const innerResponse = await this.performWishlistQuery(newOffset);
-          // oxlint-disable-next-line typescript/prefer-optional-chain
-          if (innerResponse.status !== HTTPStatusCode.OK || !innerResponse.body || innerResponse.body.errors) {
-            await this.browserManager.handleResponseError("WishlistItems", innerResponse);
-            if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
-              break;
-            }
-          } else {
-            items = await this.checkProducts(innerResponse.body.data?.wishlistItems?.items.map((item) => item.cofrProductAggregate));
-            basketProducts = new Map([...basketProducts, ...items]);
-          }
-        }
-      }
+    const totalItems = res.body.data?.wishlistItems?.total;
+    if (!totalItems) {
+      throw new Error("Nothing on wishlist!");
+    }
+    const basketProducts = await this.checkProducts(this.getProducts(res.body));
+    if (totalItems > this.MAX_ITEMS_PER_QUERY) {
+      const additionalProducts = await this.checkAdditionalPages(totalItems);
+      return new Map([...basketProducts, ...additionalProducts]);
     }
     return basketProducts;
+  }
+
+  private async checkAdditionalPages(totalItems: number): Promise<Map<string, Product>> {
+    let basketProducts = new Map<string, Product>();
+    const remainingQueryCalls = Math.ceil((totalItems - this.MAX_ITEMS_PER_QUERY) / this.MAX_ITEMS_PER_QUERY);
+    for (let additionalQueryCalls = 1; additionalQueryCalls <= remainingQueryCalls; additionalQueryCalls += 1) {
+      await sleep(this.store.getSleepTime());
+      const newOffset = additionalQueryCalls * this.MAX_ITEMS_PER_QUERY;
+      const innerResponse = await this.performWishlistQuery(newOffset);
+      // oxlint-disable-next-line typescript/prefer-optional-chain
+      if (innerResponse.status !== HTTPStatusCode.OK || !innerResponse.body || innerResponse.body.errors) {
+        await this.browserManager.handleResponseError("WishlistItems", innerResponse);
+        if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
+          break;
+        }
+        continue;
+      }
+      const items = await this.checkProducts(this.getProducts(innerResponse.body));
+      basketProducts = new Map([...basketProducts, ...items]);
+    }
+    return basketProducts;
+  }
+
+  private getProducts(body: WishlistResponse): CofrProductAggregate[] | undefined {
+    return body.data?.wishlistItems?.items.map((item) => item.cofrProductAggregate);
   }
 
   private checkProducts(products: CofrProductAggregate[] | undefined): Promise<Map<string, Product>> {

@@ -51,48 +51,48 @@ export class CategoryChecker {
   }
 
   async checkCategory(category: string, categoryRegex?: string): Promise<Map<string, Product>> {
-    let categoryRegExp: RegExp | null = null;
-    if (categoryRegex) {
-      categoryRegExp = new RegExp(categoryRegex, "iu");
-    }
-    let basketProducts = new Map<string, Product>();
+    const categoryRegExp = categoryRegex ? new RegExp(categoryRegex, "iu") : null;
 
     const outerCategoryResponse = await this.performCategoryQuery(category);
 
     // oxlint-disable-next-line typescript/prefer-optional-chain
     if (outerCategoryResponse.status !== HTTPStatusCode.OK || !outerCategoryResponse.body || outerCategoryResponse.body.errors) {
       await this.browserManager.handleResponseError("CategoryV4", outerCategoryResponse);
-    } else {
-      const totalPages = outerCategoryResponse.body.data?.categoryV4.paging.pageCount;
-
-      let products = outerCategoryResponse.body.data?.categoryV4.products
-        ?.map((item) => item.cofrProductAggregate)
-        .filter((item) => !categoryRegExp || categoryRegExp.test(item.cofrCoreFeature?.productName ?? ""));
-      let items = await this.checkProducts(products);
-      basketProducts = new Map([...basketProducts, ...items]);
-
-      if (totalPages && !Number.isNaN(totalPages) && totalPages > 1) {
-        for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
-          await sleep(this.store.getSleepTime());
-          const innerCategoryResponse = await this.performCategoryQuery(category, additionalQueryCalls);
-          // oxlint-disable-next-line typescript/prefer-optional-chain
-          if (innerCategoryResponse.status !== HTTPStatusCode.OK || !innerCategoryResponse.body || innerCategoryResponse.body.errors) {
-            await this.browserManager.handleResponseError("CategoryV4", innerCategoryResponse);
-            if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
-              break;
-            }
-          } else {
-            products = innerCategoryResponse.body.data?.categoryV4.products
-              ?.map((item) => item.cofrProductAggregate)
-              .filter((item) => !categoryRegExp || categoryRegExp.test(item.cofrCoreFeature?.productName ?? ""));
-            items = await this.checkProducts(products);
-            basketProducts = new Map([...basketProducts, ...items]);
-          }
-        }
-      }
+      return new Map<string, Product>();
     }
 
+    const basketProducts = await this.checkProducts(this.filterProducts(outerCategoryResponse.body, categoryRegExp));
+    const totalPages = outerCategoryResponse.body.data?.categoryV4.paging.pageCount;
+    if (totalPages && !Number.isNaN(totalPages) && totalPages > 1) {
+      const additionalProducts = await this.checkAdditionalPages(category, totalPages, categoryRegExp);
+      return new Map([...basketProducts, ...additionalProducts]);
+    }
     return basketProducts;
+  }
+
+  private async checkAdditionalPages(category: string, totalPages: number, categoryRegExp: RegExp | null): Promise<Map<string, Product>> {
+    let basketProducts = new Map<string, Product>();
+    for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
+      await sleep(this.store.getSleepTime());
+      const innerCategoryResponse = await this.performCategoryQuery(category, additionalQueryCalls);
+      // oxlint-disable-next-line typescript/prefer-optional-chain
+      if (innerCategoryResponse.status !== HTTPStatusCode.OK || !innerCategoryResponse.body || innerCategoryResponse.body.errors) {
+        await this.browserManager.handleResponseError("CategoryV4", innerCategoryResponse);
+        if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
+          break;
+        }
+        continue;
+      }
+      const items = await this.checkProducts(this.filterProducts(innerCategoryResponse.body, categoryRegExp));
+      basketProducts = new Map([...basketProducts, ...items]);
+    }
+    return basketProducts;
+  }
+
+  private filterProducts(body: CategoryResponse, categoryRegExp: RegExp | null): CofrProductAggregate[] | undefined {
+    return body.data?.categoryV4.products
+      ?.map((item) => item.cofrProductAggregate)
+      .filter((item) => !categoryRegExp || categoryRegExp.test(item.cofrCoreFeature?.productName ?? ""));
   }
 
   private checkProducts(products: CofrProductAggregate[] | undefined): Promise<Map<string, Product>> {
