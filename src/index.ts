@@ -78,6 +78,7 @@ async function reLaunchIfRequired(
     logger.info("Fresh context created!");
   }
 }
+// oxlint-disable-next-line unicorn/prefer-top-level-await
 void (async function () {
   const logger = createLogger();
   const configFile = await loadConfig(logger);
