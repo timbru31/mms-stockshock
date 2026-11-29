@@ -252,28 +252,31 @@ export class DiscordNotifier implements Notifier {
   }
 
   private async getRolePingsForTitle(title: string, stockChannel: TextChannel) {
-    if (this.stockRegexRolePing.size > 0) {
-      let threshold = 1;
-      const rolePings: string[] = [];
-      for (const [regexp, ids] of this.stockRegexRolePing.entries()) {
-        if (regexp.test(title)) {
-          for (const id of ids) {
-            if (await stockChannel.guild.roles.fetch(id)) {
-              // In case we have the wildcard role active, increase the threshold for the fallback
-              if (regexp.source === ".*") {
-                threshold++;
-              }
-              rolePings.push(id);
-            }
-          }
-        }
-      }
-      if (rolePings.length < threshold) {
-        return [...rolePings, ...(this.stockRolePing?.split(",") ?? [])];
-      }
-      return rolePings;
+    if (this.stockRegexRolePing.size === 0) {
+      return this.stockRolePing?.split(",");
     }
-    return this.stockRolePing?.split(",");
+
+    let threshold = 1;
+    const rolePings: string[] = [];
+    for (const [regexp, ids] of this.stockRegexRolePing.entries()) {
+      if (!regexp.test(title)) {
+        continue;
+      }
+      for (const id of ids) {
+        if (!(await stockChannel.guild.roles.fetch(id))) {
+          continue;
+        }
+        // In case we have the wildcard role active, increase the threshold for the fallback
+        if (regexp.source === ".*") {
+          threshold++;
+        }
+        rolePings.push(id);
+      }
+    }
+    if (rolePings.length < threshold) {
+      return [...rolePings, ...(this.stockRolePing?.split(",") ?? [])];
+    }
+    return rolePings;
   }
 
   private getChannelsForTitle(title: string) {
