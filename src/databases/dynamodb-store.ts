@@ -105,7 +105,7 @@ export class DynamoDBStore implements DatabaseConnection {
     try {
       const response = await this.client.send(command);
       const priceString = response.Item?.price.N;
-      return priceString ? parseFloat(priceString) : NaN;
+      return priceString ? Number(priceString) : NaN;
     } catch (_e: unknown) {
       return NaN;
     }
