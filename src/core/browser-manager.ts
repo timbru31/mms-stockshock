@@ -65,7 +65,7 @@ export class BrowserManager {
     await this.proxyServer?.close(true);
   }
 
-  async launchPuppeteer(headless = true, sandbox = true, shmUsage = true): Promise<boolean> {
+  launchPuppeteer(headless = true, sandbox = true, shmUsage = true): Promise<boolean> {
     return Promise.race([this.launchPuppeteerWithoutTimeout(headless, sandbox, shmUsage), sleep(this.launchRaceTimeout, false)]);
   }
 
@@ -120,7 +120,7 @@ export class BrowserManager {
     this.reLoginRequired = false;
   }
 
-  async createFreshContext(): Promise<boolean> {
+  createFreshContext(): Promise<boolean> {
     return Promise.race([this.createFreshContextWithoutTimeout(), sleep(this.freshContextRaceTimeout, false)]);
   }
 

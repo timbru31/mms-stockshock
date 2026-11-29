@@ -93,7 +93,7 @@ export class WishlistChecker {
     return basketProducts;
   }
 
-  private async checkProducts(products: CofrProductAggregate[] | undefined): Promise<Map<string, Product>> {
+  private checkProducts(products: CofrProductAggregate[] | undefined): Promise<Map<string, Product>> {
     return this.productHelper.checkItems(
       products,
       this.cooldownManager,

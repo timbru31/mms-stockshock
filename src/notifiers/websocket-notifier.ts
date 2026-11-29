@@ -39,9 +39,9 @@ export class WebSocketNotifier implements Notifier {
     await noopPromise();
   }
 
-  async notifyStock(item: CofrProductAggregate | undefined): Promise<void> {
+  notifyStock(item: CofrProductAggregate | undefined): Promise<void> {
     if (!item) {
-      return undefined;
+      return Promise.resolve();
     }
     const fullAlert = this.productHelper.isProductBuyable(item, this.checkOnlineStatus, this.checkInAssortment);
     if (fullAlert) {
@@ -49,6 +49,7 @@ export class WebSocketNotifier implements Notifier {
     } else if (!this.productHelper.canProductBeAddedToBasket(item, this.checkOnlineStatus, this.checkInAssortment)) {
       this.notifyWebSocketClients(item, false);
     }
+    return Promise.resolve();
   }
 
   async notifyPriceChange(): Promise<void> {

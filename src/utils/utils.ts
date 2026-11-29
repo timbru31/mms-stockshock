@@ -20,9 +20,9 @@ function getEmojiForLevel(level: string) {
   }
 }
 
-export async function sleep(sleepTime: number): Promise<void>;
-export async function sleep<T>(sleepTime: number, returnValue: T): Promise<T>;
-export async function sleep<T>(sleepTime: number, returnValue?: T): Promise<T | undefined> {
+export function sleep(sleepTime: number): Promise<void>;
+export function sleep<T>(sleepTime: number, returnValue: T): Promise<T>;
+export function sleep<T>(sleepTime: number, returnValue?: T): Promise<T | undefined> {
   return new Promise<T | undefined>((resolve) => {
     setTimeout(() => {
       resolve(returnValue);

@@ -24,13 +24,13 @@ export class LoggerNotifier implements Notifier {
     this.logger = logger;
   }
 
-  async notifyAdmin(message: string, error?: unknown): Promise<void> {
+  notifyAdmin(message: string, error?: unknown): Promise<void> {
     this.logger.info(message + (error ? ", %O" : ""), error);
 
-    return undefined;
+    return Promise.resolve();
   }
 
-  async notifyRateLimit(seconds?: number): Promise<void> {
+  notifyRateLimit(seconds?: number): Promise<void> {
     const fiveMinutesInSeconds = 300;
     if (seconds && seconds > fiveMinutesInSeconds) {
       const precision = 2;
@@ -41,22 +41,22 @@ export class LoggerNotifier implements Notifier {
 
       this.logger.info(message);
     }
-    return undefined;
+    return Promise.resolve();
   }
 
-  async notifyCookies(product?: Product, cookies?: string[]): Promise<void> {
+  notifyCookies(product?: Product, cookies?: string[]): Promise<void> {
     if (product && cookies) {
       const message = `🍪 ${cookies.length} basket cookies were made for **${product.id}**, **${
         product.title ?? product.id
       }** for ${this.store.getName()}`;
       this.logger.info(message);
     }
-    return undefined;
+    return Promise.resolve();
   }
 
-  async notifyStock(item?: CofrProductAggregate): Promise<void> {
+  notifyStock(item?: CofrProductAggregate): Promise<void> {
     if (!item?.productId) {
-      return;
+      return Promise.resolve();
     }
     let message: string;
     const fullAlert = this.productHelper.isProductBuyable(item, this.checkOnlineStatus, this.checkInAssortment);
@@ -77,10 +77,10 @@ export class LoggerNotifier implements Notifier {
       } for ${price} ${currency}! Go check it out: ${this.productHelper.getProductURL(item, this.store)}`;
     }
     this.logger.info(message);
-    return undefined;
+    return Promise.resolve();
   }
 
-  async notifyPriceChange(item?: CofrProductAggregate, oldPrice?: number): Promise<void> {
+  notifyPriceChange(item?: CofrProductAggregate, oldPrice?: number): Promise<void> {
     if (item?.productId && oldPrice) {
       const currency = item.cofrPriceFeature?.currency ?? "𑿠";
       const newPrice = item.cofrPriceFeature?.price?.amount ?? this.zero;
@@ -97,7 +97,7 @@ export class LoggerNotifier implements Notifier {
 
       this.logger.info(message);
     }
-    return undefined;
+    return Promise.resolve();
   }
 
   shutdown(): void {

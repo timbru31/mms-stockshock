@@ -17,7 +17,7 @@ export interface GraphQLResponse<T> {
 }
 
 // Runs inside the browser page via page.evaluate, so it must not reference anything outside its own body.
-export async function fetchInBrowser<T>(request: GraphQLRequest): Promise<GraphQLResponse<T>> {
+export function fetchInBrowser<T>(request: GraphQLRequest): Promise<GraphQLResponse<T>> {
   return fetch(request.url, {
     credentials: "include",
     headers: request.headers,
@@ -26,7 +26,7 @@ export async function fetchInBrowser<T>(request: GraphQLRequest): Promise<GraphQ
     mode: "cors",
     body: request.body,
   })
-    .then(async (res) =>
+    .then((res) =>
       res
         .json()
         .then((data: T) => ({ status: res.status, body: data }))
