@@ -14,6 +14,12 @@ import { WishlistChecker } from "./stock-checkers/wishlist-checker";
 import { getStoreAndStoreConfig } from "./utils/cli-helper";
 import { createLogger, loadConfig, sleep } from "./utils/utils";
 
+async function notifyAdmins(notifiers: Notifier[], message: string, error: unknown) {
+  for (const notifier of notifiers) {
+    await notifier.notifyAdmin(message, error);
+  }
+}
+
 async function reLoginIfRequired(
   browserManager: BrowserManager,
   args: CliArguments,
@@ -178,9 +184,7 @@ void (async function () {
             sleep(loginRaceTimeout),
           ]);
         } catch (e: unknown) {
-          for (const notifier of notifiers) {
-            await notifier.notifyAdmin(`⚡️ Boop, I'm alive but checking wishlist for ${email} errored`, e);
-          }
+          await notifyAdmins(notifiers, `⚡️ Boop, I'm alive but checking wishlist for ${email} errored`, e);
           continue;
         }
         const basketProducts = await Promise.race([
@@ -229,9 +233,7 @@ void (async function () {
       cooldownManager.cleanupCooldowns();
       await sleep(store.getSleepTime());
     } catch (e: unknown) {
-      for (const notifier of notifiers) {
-        await notifier.notifyAdmin("⚡️ Boop, I'm alive but checking your stock errored!", e);
-      }
+      await notifyAdmins(notifiers, "⚡️ Boop, I'm alive but checking your stock errored!", e);
       if (e instanceof Error && e.message.includes("Failed to launch the browser process")) {
         process.kill(process.pid, "SIGINT");
       } else {
