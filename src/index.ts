@@ -12,7 +12,7 @@ import { CategoryChecker } from "./stock-checkers/category-checker";
 import { SearchChecker } from "./stock-checkers/search-checker";
 import { WishlistChecker } from "./stock-checkers/wishlist-checker";
 import { getStoreAndStoreConfig } from "./utils/cli-helper";
-import { createLogger, loadConfig, sleep } from "./utils/utils";
+import { createLogger, isNonEmpty, loadConfig, sleep } from "./utils/utils";
 
 async function notifyAdmins(notifiers: Notifier[], message: string, error: unknown) {
   for (const notifier of notifiers) {
@@ -94,7 +94,7 @@ void (async function () {
 
   const { store, storeConfig, args } = await getStoreAndStoreConfig(configFile);
 
-  if (storeConfig.proxy_urls?.length && storeConfig.proxy_url) {
+  if ((storeConfig.proxy_urls?.length ?? 0) > 0 && isNonEmpty(storeConfig.proxy_url)) {
     throw new Error("Can't use proxy_url and proxy_urls together, choose one!");
   }
 
@@ -102,12 +102,12 @@ void (async function () {
   cooldownManager.cleanupCooldowns();
 
   let cookieStore: DatabaseConnection | undefined;
-  if (storeConfig.dynamo_db_region && storeConfig.dynamo_db_table_name) {
+  if (isNonEmpty(storeConfig.dynamo_db_region) && isNonEmpty(storeConfig.dynamo_db_table_name)) {
     cookieStore = new DynamoDBStore(store, storeConfig);
   }
 
   const notifiers: Notifier[] = [new LoggerNotifier(store, storeConfig, logger)];
-  if (storeConfig.discord_bot_token) {
+  if (isNonEmpty(storeConfig.discord_bot_token)) {
     const discordNotifier = new DiscordNotifier(store, storeConfig, logger);
     notifiers.push(discordNotifier);
 
@@ -118,12 +118,12 @@ void (async function () {
     }
   }
 
-  if (storeConfig.use_websocket) {
+  if (storeConfig.use_websocket === true) {
     const webSocketNotifier = new WebSocketNotifier(storeConfig, logger);
     notifiers.push(webSocketNotifier);
   }
 
-  if (storeConfig.telegram_channel_id && storeConfig.telegram_bot_api_key) {
+  if (isNonEmpty(storeConfig.telegram_channel_id) && isNonEmpty(storeConfig.telegram_bot_api_key)) {
     const telegramNotifier = new TelegramNotifier(store, storeConfig, logger);
     notifiers.push(telegramNotifier);
   }
@@ -194,11 +194,11 @@ void (async function () {
         basketAdder.addNewProducts(basketProducts);
       }
 
-      if (storeConfig.categories?.length) {
+      if ((storeConfig.categories?.length ?? 0) > 0) {
         if (storeConfig.accounts.length > 1) {
           await reLaunchIfRequired(browserManager, args, logger, notifiers, true);
         }
-        for (const categoryId of storeConfig.categories) {
+        for (const categoryId of storeConfig.categories ?? []) {
           await reLaunchIfRequired(browserManager, args, logger, notifiers);
           logger.info(`📄 Checking category ${categoryId}`);
           await sleep(store.getSleepTime());
@@ -210,11 +210,11 @@ void (async function () {
         }
       }
 
-      if (storeConfig.searches?.length) {
+      if ((storeConfig.searches?.length ?? 0) > 0) {
         if (storeConfig.accounts.length > 1) {
           await reLaunchIfRequired(browserManager, args, logger, notifiers, true);
         }
-        for (const search of storeConfig.searches) {
+        for (const search of storeConfig.searches ?? []) {
           await reLaunchIfRequired(browserManager, args, logger, notifiers);
           logger.info(`📄 Checking search "${search}"`);
           await sleep(store.getSleepTime());
