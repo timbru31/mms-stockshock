@@ -13,12 +13,13 @@ import {
   buildExtensions,
   buildGraphQLGetRequest,
   fetchInBrowser,
+  isSuccessfulResponse,
   type GraphQLRequest,
   type GraphQLResponse,
 } from "../utils/graphql";
 import { HTTPStatusCode } from "../utils/http";
 import { ProductHelper } from "../utils/product-helper";
-import { sleep } from "../utils/utils";
+import { isNonZero, sleep } from "../utils/utils";
 
 export class WishlistChecker {
   // This is set by MM/S and a fixed constant
@@ -59,14 +60,13 @@ export class WishlistChecker {
     }
 
     const res = await this.performWishlistQuery();
-    // oxlint-disable-next-line typescript/prefer-optional-chain
-    if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
+    if (!isSuccessfulResponse(res)) {
       await this.browserManager.handleResponseError("WishlistItems", res);
       return new Map<string, Product>();
     }
 
     const totalItems = res.body.data?.wishlistItems?.total;
-    if (!totalItems) {
+    if (!isNonZero(totalItems)) {
       throw new Error("Nothing on wishlist!");
     }
     const basketProducts = await this.checkProducts(this.getProducts(res.body));
@@ -84,8 +84,7 @@ export class WishlistChecker {
       await sleep(this.store.getSleepTime());
       const newOffset = additionalQueryCalls * this.MAX_ITEMS_PER_QUERY;
       const innerResponse = await this.performWishlistQuery(newOffset);
-      // oxlint-disable-next-line typescript/prefer-optional-chain
-      if (innerResponse.status !== HTTPStatusCode.OK || !innerResponse.body || innerResponse.body.errors) {
+      if (!isSuccessfulResponse(innerResponse)) {
         await this.browserManager.handleResponseError("WishlistItems", innerResponse);
         if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
           break;

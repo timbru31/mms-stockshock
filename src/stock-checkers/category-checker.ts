@@ -13,12 +13,13 @@ import {
   buildExtensions,
   buildGraphQLGetRequest,
   fetchInBrowser,
+  isSuccessfulResponse,
   type GraphQLRequest,
   type GraphQLResponse,
 } from "../utils/graphql";
 import { HTTPStatusCode } from "../utils/http";
 import { ProductHelper } from "../utils/product-helper";
-import { sleep } from "../utils/utils";
+import { isNonEmpty, sleep } from "../utils/utils";
 
 export class CategoryChecker {
   private readonly store: Store;
@@ -51,19 +52,18 @@ export class CategoryChecker {
   }
 
   async checkCategory(category: string, categoryRegex?: string): Promise<Map<string, Product>> {
-    const categoryRegExp = categoryRegex ? new RegExp(categoryRegex, "iu") : null;
+    const categoryRegExp = isNonEmpty(categoryRegex) ? new RegExp(categoryRegex, "iu") : null;
 
     const outerCategoryResponse = await this.performCategoryQuery(category);
 
-    // oxlint-disable-next-line typescript/prefer-optional-chain
-    if (outerCategoryResponse.status !== HTTPStatusCode.OK || !outerCategoryResponse.body || outerCategoryResponse.body.errors) {
+    if (!isSuccessfulResponse(outerCategoryResponse)) {
       await this.browserManager.handleResponseError("CategoryV4", outerCategoryResponse);
       return new Map<string, Product>();
     }
 
     const basketProducts = await this.checkProducts(this.filterProducts(outerCategoryResponse.body, categoryRegExp));
     const totalPages = outerCategoryResponse.body.data?.categoryV4.paging.pageCount;
-    if (totalPages && !Number.isNaN(totalPages) && totalPages > 1) {
+    if (totalPages !== undefined && totalPages > 1) {
       const additionalProducts = await this.checkAdditionalPages(category, totalPages, categoryRegExp);
       return new Map([...basketProducts, ...additionalProducts]);
     }
@@ -75,8 +75,7 @@ export class CategoryChecker {
     for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
       await sleep(this.store.getSleepTime());
       const innerCategoryResponse = await this.performCategoryQuery(category, additionalQueryCalls);
-      // oxlint-disable-next-line typescript/prefer-optional-chain
-      if (innerCategoryResponse.status !== HTTPStatusCode.OK || !innerCategoryResponse.body || innerCategoryResponse.body.errors) {
+      if (!isSuccessfulResponse(innerCategoryResponse)) {
         await this.browserManager.handleResponseError("CategoryV4", innerCategoryResponse);
         if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
           break;

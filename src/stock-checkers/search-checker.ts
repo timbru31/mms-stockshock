@@ -13,12 +13,13 @@ import {
   buildExtensions,
   buildGraphQLGetRequest,
   fetchInBrowser,
+  isSuccessfulResponse,
   type GraphQLRequest,
   type GraphQLResponse,
 } from "../utils/graphql";
 import { HTTPStatusCode } from "../utils/http";
 import { ProductHelper } from "../utils/product-helper";
-import { sleep } from "../utils/utils";
+import { isNonEmpty, sleep } from "../utils/utils";
 
 export class SearchChecker {
   private readonly store: Store;
@@ -51,19 +52,18 @@ export class SearchChecker {
   }
 
   async checkSearch(search: string, searchRegex?: string, priceRange?: number[]): Promise<Map<string, Product>> {
-    const searchRegexp = searchRegex ? new RegExp(searchRegex, "iu") : null;
+    const searchRegexp = isNonEmpty(searchRegex) ? new RegExp(searchRegex, "iu") : null;
 
     const outerSearchResponse = await this.performSearchQuery(search, priceRange);
 
-    // oxlint-disable-next-line typescript/prefer-optional-chain
-    if (outerSearchResponse.status !== HTTPStatusCode.OK || !outerSearchResponse.body || outerSearchResponse.body.errors) {
+    if (!isSuccessfulResponse(outerSearchResponse)) {
       await this.browserManager.handleResponseError("SearchV4", outerSearchResponse);
       return new Map<string, Product>();
     }
 
     const basketProducts = await this.checkProducts(this.filterProducts(outerSearchResponse.body, searchRegexp));
     const totalPages = outerSearchResponse.body.data?.searchV4.paging.pageCount;
-    if (totalPages && !Number.isNaN(totalPages) && totalPages > 1) {
+    if (totalPages !== undefined && totalPages > 1) {
       const additionalProducts = await this.checkAdditionalPages(search, totalPages, searchRegexp, priceRange);
       return new Map([...basketProducts, ...additionalProducts]);
     }
@@ -80,8 +80,7 @@ export class SearchChecker {
     for (let additionalQueryCalls = 2; additionalQueryCalls <= totalPages; additionalQueryCalls += 1) {
       await sleep(this.store.getSleepTime());
       const innerSearchResponse = await this.performSearchQuery(search, priceRange, additionalQueryCalls);
-      // oxlint-disable-next-line typescript/prefer-optional-chain
-      if (innerSearchResponse.status !== HTTPStatusCode.OK || !innerSearchResponse.body || innerSearchResponse.body.errors) {
+      if (!isSuccessfulResponse(innerSearchResponse)) {
         await this.browserManager.handleResponseError("SearchV4", innerSearchResponse);
         if (this.browserManager.reLoginRequired || this.browserManager.reLaunchRequired) {
           break;
