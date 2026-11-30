@@ -8,7 +8,7 @@ import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import { ProductHelper } from "../utils/product-helper";
-import { noopPromise, shuffle } from "../utils/utils";
+import { isNonEmpty, noopPromise, shuffle } from "../utils/utils";
 
 export class WebSocketNotifier implements Notifier {
   private heartBeatPing: NodeJS.Timeout | undefined;
@@ -61,12 +61,12 @@ export class WebSocketNotifier implements Notifier {
   }
 
   private setupWebSocketServer(storeConfig: StoreConfiguration): WebSocket.Server | null {
-    if (!storeConfig.use_websocket) {
+    if (storeConfig.use_websocket !== true) {
       return null;
     }
 
     let server: http.Server | https.Server;
-    if (storeConfig.websocket_https && storeConfig.websocket_cert_path && storeConfig.websocket_key_path) {
+    if (storeConfig.websocket_https === true && isNonEmpty(storeConfig.websocket_cert_path) && isNonEmpty(storeConfig.websocket_key_path)) {
       server = https.createServer({
         cert: readFileSync(storeConfig.websocket_cert_path),
         key: readFileSync(storeConfig.websocket_key_path),
@@ -78,7 +78,7 @@ export class WebSocketNotifier implements Notifier {
 
     server.on("upgrade", (request: http.IncomingMessage, socket: Socket, head: Buffer) => {
       const password = request.headers["sec-websocket-protocol"];
-      if (!password || !storeConfig.websocket_passwords?.includes(password)) {
+      if (!isNonEmpty(password) || storeConfig.websocket_passwords?.includes(password) !== true) {
         this.logger.info(`😵‍💫 WebSocket connection from client from ${socket.remoteAddress ?? ""} was denied!`);
         socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
         socket.destroy();
@@ -86,7 +86,7 @@ export class WebSocketNotifier implements Notifier {
       }
       this.logger.info(
         `👌 WebSocket client from ${socket.remoteAddress ?? ""} connected successfully with ${
-          storeConfig.log_passwords ? password : "***"
+          storeConfig.log_passwords === true ? password : "***"
         }`,
       );
       wss.handleUpgrade(request, socket, head, (ws) => {
@@ -124,7 +124,7 @@ export class WebSocketNotifier implements Notifier {
               price: item.cofrPriceFeature?.price?.amount ?? this.fallbackPrice,
             }),
             (e: unknown) => {
-              if (e) {
+              if (e !== undefined) {
                 this.logger.info("😵‍💫 Error sending stock ping, %O", e);
               }
             },

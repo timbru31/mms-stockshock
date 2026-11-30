@@ -5,7 +5,7 @@ import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
 import { ProductHelper } from "../utils/product-helper";
-import { noop } from "../utils/utils";
+import { isNonEmpty, isNonZero, noop } from "../utils/utils";
 
 export class LoggerNotifier implements Notifier {
   private readonly checkOnlineStatus: boolean;
@@ -25,14 +25,14 @@ export class LoggerNotifier implements Notifier {
   }
 
   notifyAdmin(message: string, error?: unknown): Promise<void> {
-    this.logger.info(message + (error ? ", %O" : ""), error);
+    this.logger.info(message + (error === undefined ? "" : ", %O"), error);
 
     return Promise.resolve();
   }
 
   notifyRateLimit(seconds?: number): Promise<void> {
     const fiveMinutesInSeconds = 300;
-    if (seconds && seconds > fiveMinutesInSeconds) {
+    if (seconds !== undefined && seconds > fiveMinutesInSeconds) {
       const precision = 2;
       const minutesFactor = 60;
       const message = `💤 [${this.store.getName()}] Too many requests, we need to pause ${(seconds / minutesFactor).toFixed(
@@ -55,7 +55,7 @@ export class LoggerNotifier implements Notifier {
   }
 
   notifyStock(item?: CofrProductAggregate): Promise<void> {
-    if (!item?.productId) {
+    if (!isNonEmpty(item?.productId)) {
       return Promise.resolve();
     }
     let message: string;
@@ -81,7 +81,7 @@ export class LoggerNotifier implements Notifier {
   }
 
   notifyPriceChange(item?: CofrProductAggregate, oldPrice?: number): Promise<void> {
-    if (item?.productId && oldPrice) {
+    if (isNonEmpty(item?.productId) && isNonZero(oldPrice)) {
       const currency = item.cofrPriceFeature?.currency ?? "𑿠";
       const newPrice = item.cofrPriceFeature?.price?.amount ?? this.zero;
       const delta = newPrice - oldPrice;

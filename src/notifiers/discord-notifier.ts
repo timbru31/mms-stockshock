@@ -9,7 +9,7 @@ import type { Store } from "../models/stores/store";
 import { ProductHelper } from "../utils/product-helper";
 import { DiscordEmbedFactory, type EmbedSettings } from "./discord-embeds";
 import { decorateMessageWithRoles } from "./discord-message";
-import { noop } from "../utils/utils";
+import { isNonEmpty, noop } from "../utils/utils";
 
 export class DiscordNotifier implements Notifier {
   discordBotReady = false;
@@ -81,7 +81,7 @@ export class DiscordNotifier implements Notifier {
 
   async notifyRateLimit(seconds?: number): Promise<void> {
     const fiveMinutesInSeconds = 300;
-    if (this.adminChannel && seconds && seconds > fiveMinutesInSeconds) {
+    if (this.adminChannel && seconds !== undefined && seconds > fiveMinutesInSeconds) {
       const precision = 2;
       const minutesFactor = 60;
       const message = decorateMessageWithRoles(
@@ -114,7 +114,7 @@ export class DiscordNotifier implements Notifier {
   }
 
   async notifyStock(item?: CofrProductAggregate, cookiesAmount?: number): Promise<void> {
-    if (!item?.productId) {
+    if (!isNonEmpty(item?.productId)) {
       return;
     }
 
@@ -142,7 +142,7 @@ export class DiscordNotifier implements Notifier {
   }
 
   async notifyPriceChange(item?: CofrProductAggregate, oldPrice?: number): Promise<void> {
-    if (item?.productId) {
+    if (isNonEmpty(item?.productId)) {
       const { embed, message } = this.embeds.createPriceChange(item, item.productId, oldPrice);
 
       if (this.priceChangeChannel) {
@@ -240,7 +240,7 @@ export class DiscordNotifier implements Notifier {
   }
 
   private async fetchTextChannel(channelId: string | undefined): Promise<TextChannel | undefined> {
-    if (!channelId) {
+    if (!isNonEmpty(channelId)) {
       return undefined;
     }
     const tempChannel = await this.discordBot?.channels.fetch(channelId);

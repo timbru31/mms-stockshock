@@ -6,7 +6,7 @@ import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
 import { ProductHelper } from "../utils/product-helper";
-import { noop, noopPromise } from "../utils/utils";
+import { isNonEmpty, noop, noopPromise } from "../utils/utils";
 
 export class TelegramNotifier implements Notifier {
   private readonly logger: Logger;
@@ -27,7 +27,7 @@ export class TelegramNotifier implements Notifier {
     this.checkInAssortment = storeConfig.check_in_assortment ?? true;
 
     this.logger = logger;
-    if (storeConfig.telegram_bot_api_key && storeConfig.telegram_channel_id) {
+    if (isNonEmpty(storeConfig.telegram_bot_api_key) && isNonEmpty(storeConfig.telegram_channel_id)) {
       this.setupTelegramBot(storeConfig.telegram_bot_api_key, storeConfig.telegram_channel_id);
     }
 
@@ -55,7 +55,7 @@ export class TelegramNotifier implements Notifier {
   }
 
   async notifyStock(item: CofrProductAggregate | undefined): Promise<void> {
-    if (!this.telegramBot || !item?.productId) {
+    if (!this.telegramBot || !isNonEmpty(item?.productId)) {
       return;
     }
 

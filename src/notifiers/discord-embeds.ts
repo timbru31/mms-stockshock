@@ -5,6 +5,7 @@ import { version } from "../../package.json";
 import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Store } from "../models/stores/store";
 import type { ProductHelper } from "../utils/product-helper";
+import { isNonEmpty, isNonZero } from "../utils/utils";
 
 export interface EmbedSettings {
   showMagicianLink: boolean;
@@ -54,7 +55,7 @@ export class DiscordEmbedFactory {
       embed.addFields([
         {
           name: "Cookies",
-          value: cookiesAmount ? `${cookiesAmount} 🍪` : (this.settings.noCookieEmoji ?? "👎"),
+          value: isNonZero(cookiesAmount) ? `${cookiesAmount} 🍪` : (this.settings.noCookieEmoji ?? "👎"),
           inline: true,
         },
       ]);
@@ -95,16 +96,16 @@ export class DiscordEmbedFactory {
     const embed = this.createEmbed(item);
     const currency = item.cofrPriceFeature?.currency ?? "𑿠";
     const newPrice = item.cofrPriceFeature?.price?.amount ?? this.zero;
-    const delta = oldPrice ? newPrice - oldPrice : newPrice;
+    const delta = isNonZero(oldPrice) ? newPrice - oldPrice : newPrice;
     const percentageFactor = 100;
     const precision = 2;
-    const deltaPercentage = oldPrice ? ((newPrice - oldPrice) / oldPrice) * percentageFactor : percentageFactor;
+    const deltaPercentage = isNonZero(oldPrice) ? ((newPrice - oldPrice) / oldPrice) * percentageFactor : percentageFactor;
 
     const fields: APIEmbedField[] = [
       { name: "ProductID", value: productId },
       {
         name: "Old Price",
-        value: oldPrice ? `${oldPrice} ${currency}` : "New product! 😉",
+        value: isNonZero(oldPrice) ? `${oldPrice} ${currency}` : "New product! 😉",
         inline: true,
       },
       {
@@ -120,7 +121,7 @@ export class DiscordEmbedFactory {
     ];
     embed.addFields(fields);
 
-    if (oldPrice) {
+    if (isNonZero(oldPrice)) {
       fields.push({
         name: "Delta",
         value: `${delta.toFixed(precision)} ${currency} (${deltaPercentage.toFixed(precision)}%)`,
@@ -128,12 +129,12 @@ export class DiscordEmbedFactory {
       });
     }
 
-    const emoji = oldPrice ? (delta > this.zero ? "⏫" : "⏬") : "🚨";
-    embed.setDescription(oldPrice ? `${emoji} Price change` : `${emoji} New product detected`);
+    const emoji = isNonZero(oldPrice) ? (delta > this.zero ? "⏫" : "⏬") : "🚨";
+    embed.setDescription(isNonZero(oldPrice) ? `${emoji} Price change` : `${emoji} New product detected`);
     embed.setColor(delta > this.zero ? "#c31515" : "#7ab05e");
 
     const productName = item.cofrCoreFeature?.productName ?? "(No title yet)";
-    const message = oldPrice
+    const message = isNonZero(oldPrice)
       ? `${emoji} ${productName} [${productId}] changed the price from ${oldPrice} ${currency} to ${newPrice} ${currency} (${deltaPercentage.toFixed(precision)}%)`
       : `${emoji} ${productName} [${productId}] has been added!`;
     return { embed, message };
@@ -151,7 +152,7 @@ export class DiscordEmbedFactory {
 
   private addDeliveryField(embed: EmbedBuilder, item: CofrProductAggregate): void {
     const fulfillmentTime = item.cofrDeliveryFeature?.delivery?.fulfillmentTime;
-    if (fulfillmentTime?.earliest && fulfillmentTime.latest) {
+    if (isNonEmpty(fulfillmentTime?.earliest) && isNonEmpty(fulfillmentTime.latest)) {
       embed.addFields([
         {
           name: "Delivery",
@@ -169,7 +170,7 @@ export class DiscordEmbedFactory {
     if (!item.productId) {
       return embed;
     }
-    if (item.cofrMediaAssetsFeature?.productMainImage?.imageId) {
+    if (isNonEmpty(item.cofrMediaAssetsFeature?.productMainImage?.imageId)) {
       embed.setThumbnail(
         `https://assets.mmsrg.com/isr/166325/c1/-/${item.cofrMediaAssetsFeature.productMainImage.imageId}/mobile_200_200.png`,
       );
