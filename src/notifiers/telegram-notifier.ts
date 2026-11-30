@@ -100,7 +100,7 @@ export class TelegramNotifier implements Notifier {
     noop();
   }
 
-  private setupTelegramBot(apiKey: string, channelId: string) {
+  private setupTelegramBot(apiKey: string, channelId: string): void {
     try {
       this.telegramBot = new Telegraf(apiKey);
       this.channelId = channelId;
@@ -109,7 +109,7 @@ export class TelegramNotifier implements Notifier {
     }
   }
 
-  private addTimestamp(message: string) {
+  private addTimestamp(message: string): string {
     return `${message}\n\n${format(new Date(), " [dd.MM.yyyy HH:mm:ss]")}`;
   }
 }

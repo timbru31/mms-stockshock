@@ -159,7 +159,7 @@ export class BrowserManager {
     }
   }
 
-  private async launchPuppeteerWithoutTimeout(headless: boolean, sandbox: boolean, shmUsage: boolean) {
+  private async launchPuppeteerWithoutTimeout(headless: boolean, sandbox: boolean, shmUsage: boolean): Promise<boolean> {
     await this.cleanOldReferences();
 
     const args = [];
@@ -175,7 +175,7 @@ export class BrowserManager {
       if (!this.proxyServer) {
         this.proxyServer = new Server({
           port: 0,
-          prepareRequestFunction: () => {
+          prepareRequestFunction: (): { requestAuthentication: boolean; upstreamProxyUrl: string } => {
             this.logger.info("Using proxy %O", this.proxies[this.proxyIndex]);
             return {
               requestAuthentication: false,
@@ -206,7 +206,7 @@ export class BrowserManager {
     return Boolean(this.browser);
   }
 
-  private async createFreshContextWithoutTimeout() {
+  private async createFreshContextWithoutTimeout(): Promise<boolean> {
     if (!this.browser) {
       this.logger.error("Unable to create fresh context, browser is undefined!");
       return false;
@@ -272,7 +272,7 @@ export class BrowserManager {
     });
   }
 
-  private async cleanOldReferences() {
+  private async cleanOldReferences(): Promise<void> {
     if (this.page) {
       try {
         await this.page.close();

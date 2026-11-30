@@ -16,7 +16,7 @@ import { WishlistChecker } from "./stock-checkers/wishlist-checker";
 import { getStoreAndStoreConfig } from "./utils/cli-helper";
 import { createLogger, isNonEmpty, loadConfig, sleep } from "./utils/utils";
 
-async function notifyAdmins(notifiers: Notifier[], message: string, error: unknown) {
+async function notifyAdmins(notifiers: Notifier[], message: string, error: unknown): Promise<void> {
   for (const notifier of notifiers) {
     await notifier.notifyAdmin(message, error);
   }
@@ -30,7 +30,7 @@ async function reLoginIfRequired(
   notifiers: Notifier[],
   logger: Logger,
   newLoginMethod: boolean,
-) {
+): Promise<void> {
   if (browserManager.reLoginRequired) {
     logger.info("Re-Login required!");
     if (browserManager.reLaunchRequired) {
@@ -63,7 +63,7 @@ async function reLaunchIfRequired(
   logger: Logger,
   notifiers: Notifier[],
   createNewContext?: boolean,
-) {
+): Promise<void> {
   let relaunched = false;
   if (browserManager.reLaunchRequired) {
     logger.info("Re-Launch required!");
@@ -163,7 +163,7 @@ async function createRuntime(): Promise<Runtime | undefined> {
   };
 }
 
-function registerProcessHandlers(runtime: Runtime, state: { shouldRun: boolean }) {
+function registerProcessHandlers(runtime: Runtime, state: { shouldRun: boolean }): void {
   const { logger, notifiers, cooldownManager, browserManager } = runtime;
   ["unhandledRejection", "uncaughtException"].forEach((evt) => {
     process.on(evt, (reason, promise) => {
@@ -188,7 +188,7 @@ function registerProcessHandlers(runtime: Runtime, state: { shouldRun: boolean }
   });
 }
 
-async function checkWishlists(runtime: Runtime) {
+async function checkWishlists(runtime: Runtime): Promise<void> {
   const { storeConfig, browserManager, args, notifiers, logger, wishlistChecker, basketAdder } = runtime;
   for (const [email, password] of storeConfig.accounts) {
     if (storeConfig.accounts.length > 1) {
@@ -209,7 +209,7 @@ async function checkWishlists(runtime: Runtime) {
   }
 }
 
-async function checkCategories(runtime: Runtime) {
+async function checkCategories(runtime: Runtime): Promise<void> {
   const { storeConfig, store, browserManager, args, notifiers, logger, categoryChecker, basketAdder } = runtime;
   if ((storeConfig.categories?.length ?? 0) > 0) {
     if (storeConfig.accounts.length > 1) {
@@ -228,7 +228,7 @@ async function checkCategories(runtime: Runtime) {
   }
 }
 
-async function checkSearches(runtime: Runtime) {
+async function checkSearches(runtime: Runtime): Promise<void> {
   const { storeConfig, store, browserManager, args, notifiers, logger, searchChecker, basketAdder } = runtime;
   if ((storeConfig.searches?.length ?? 0) > 0) {
     if (storeConfig.accounts.length > 1) {
@@ -247,7 +247,7 @@ async function checkSearches(runtime: Runtime) {
   }
 }
 
-async function runCycle(runtime: Runtime) {
+async function runCycle(runtime: Runtime): Promise<void> {
   const { storeConfig, store, logger, basketAdder, cooldownManager } = runtime;
   logger.info("🤖 Beep, I'm alive and well checking your stock");
 
@@ -263,7 +263,7 @@ async function runCycle(runtime: Runtime) {
   await sleep(store.getSleepTime());
 }
 
-async function main() {
+async function main(): Promise<void> {
   const runtime = await createRuntime();
   if (!runtime) {
     return;

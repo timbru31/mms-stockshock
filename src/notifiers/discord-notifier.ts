@@ -162,7 +162,7 @@ export class DiscordNotifier implements Notifier {
     noop();
   }
 
-  private async setupDiscordBot(storeConfig: StoreConfiguration) {
+  private async setupDiscordBot(storeConfig: StoreConfiguration): Promise<void> {
     this.discordBot = new Client({
       intents: [],
     });
@@ -180,7 +180,7 @@ export class DiscordNotifier implements Notifier {
     });
   }
 
-  private async setupChannelsAndRoles(storeConfig: StoreConfiguration) {
+  private async setupChannelsAndRoles(storeConfig: StoreConfiguration): Promise<void> {
     this.logger.info("👌 Discord bot integration ready");
     this.discordBotReady = true;
     this.discordBot?.user?.setStatus("online");
@@ -205,7 +205,7 @@ export class DiscordNotifier implements Notifier {
     this.embedSettings.noCookieEmoji = storeConfig.discord_nocookie_emoji;
   }
 
-  private setupRegexChannels(storeConfig: StoreConfiguration) {
+  private setupRegexChannels(storeConfig: StoreConfiguration): void {
     const key = 0;
     const value = 1;
     if (storeConfig.stock_discord_regex_channel) {
@@ -225,7 +225,7 @@ export class DiscordNotifier implements Notifier {
     }
   }
 
-  private setupStockRolePings(storeConfig: StoreConfiguration) {
+  private setupStockRolePings(storeConfig: StoreConfiguration): void {
     const key = 0;
     const value = 1;
     this.stockRolePing = this.emptyToUndefined(storeConfig.stock_discord_role_ping ?? storeConfig.discord_role_ping);
@@ -251,7 +251,7 @@ export class DiscordNotifier implements Notifier {
     return value === "" ? undefined : value;
   }
 
-  private async getRolePingsForTitle(title: string, stockChannel: TextChannel) {
+  private async getRolePingsForTitle(title: string, stockChannel: TextChannel): Promise<string[] | undefined> {
     if (this.stockRegexRolePing.size === 0) {
       return this.stockRolePing?.split(",");
     }
@@ -279,7 +279,7 @@ export class DiscordNotifier implements Notifier {
     return rolePings;
   }
 
-  private getChannelsForTitle(title: string) {
+  private getChannelsForTitle(title: string): (TextChannel | undefined)[] {
     if (this.stockRegexChannel.size > 0) {
       for (const [regexp, channel] of this.stockRegexChannel.entries()) {
         if (regexp.test(title)) {

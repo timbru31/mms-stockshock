@@ -1,4 +1,4 @@
-export function decorateMessageWithRoles(message: string, webhookRolePings: string[] | string | undefined) {
+export function decorateMessageWithRoles(message: string, webhookRolePings: string[] | string | undefined): string {
   if (webhookRolePings === undefined || webhookRolePings === "") {
     return message;
   }

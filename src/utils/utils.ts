@@ -11,7 +11,7 @@ export function setGraphQLClientVersion(version: string): void {
   GRAPHQL_CLIENT_VERSION = version;
 }
 
-function getEmojiForLevel(level: string) {
+function getEmojiForLevel(level: string): string {
   switch (colors.stripColors(level)) {
     case "info": {
       return "🧚";

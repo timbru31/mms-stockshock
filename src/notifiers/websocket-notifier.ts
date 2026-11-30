@@ -107,7 +107,7 @@ export class WebSocketNotifier implements Notifier {
     return wss;
   }
 
-  private notifyWebSocketClients(item: CofrProductAggregate, direct: boolean) {
+  private notifyWebSocketClients(item: CofrProductAggregate, direct: boolean): void {
     if (!item.productId) {
       return;
     }
@@ -138,7 +138,7 @@ export class WebSocketNotifier implements Notifier {
     }
   }
 
-  private closeWebSocketServer() {
+  private closeWebSocketServer(): void {
     if (this.heartBeatPing) {
       clearInterval(this.heartBeatPing);
     }
