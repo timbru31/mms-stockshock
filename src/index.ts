@@ -13,75 +13,10 @@ import { DiscordNotifier, LoggerNotifier, TelegramNotifier, WebSocketNotifier } 
 import { CategoryChecker } from "./stock-checkers/category-checker";
 import { SearchChecker } from "./stock-checkers/search-checker";
 import { WishlistChecker } from "./stock-checkers/wishlist-checker";
+import { notifyAdmins, reLaunchIfRequired, reLoginIfRequired } from "./core/lifecycle";
 import { getStoreAndStoreConfig } from "./utils/cli-helper";
 import { createLogger, isNonEmpty, loadConfig, sleep } from "./utils/utils";
 
-async function notifyAdmins(notifiers: Notifier[], message: string, error: unknown): Promise<void> {
-  for (const notifier of notifiers) {
-    await notifier.notifyAdmin(message, error);
-  }
-}
-
-async function reLoginIfRequired(
-  browserManager: BrowserManager,
-  args: CliArguments,
-  email: string,
-  password: string,
-  notifiers: Notifier[],
-  logger: Logger,
-  newLoginMethod: boolean,
-): Promise<void> {
-  if (browserManager.reLoginRequired) {
-    logger.info("Re-Login required!");
-    if (browserManager.reLaunchRequired) {
-      logger.info("Re-Launch required!");
-      if (!(await browserManager.launchPuppeteer(args.headless, args.sandbox, args.shmUsage))) {
-        for (const notifier of notifiers) {
-          await notifier.notifyAdmin("⚡️ Puppeteer could not be launched, restarting!");
-        }
-        process.kill(process.pid, "SIGINT");
-      }
-    }
-    if (!(await browserManager.createFreshContext())) {
-      browserManager.reLoginRequired = true;
-      browserManager.reLaunchRequired = true;
-      throw new Error("Fresh context could not be created!");
-    }
-    browserManager.reLoginRequired = false;
-    browserManager.reLaunchRequired = false;
-    logger.info("Fresh context created!");
-    await (newLoginMethod ? browserManager.logInV2(email, password, args.headless) : browserManager.logIn(email, password, args.headless));
-    for (const notifier of notifiers) {
-      await notifier.notifyAdmin("🤖 (Re-)Login succeeded, let's hunt");
-    }
-  }
-}
-
-async function reLaunchIfRequired(
-  browserManager: BrowserManager,
-  args: CliArguments,
-  logger: Logger,
-  notifiers: Notifier[],
-  createNewContext?: boolean,
-): Promise<void> {
-  let relaunched = false;
-  if (browserManager.reLaunchRequired) {
-    logger.info("Re-Launch required!");
-    if (!(await browserManager.launchPuppeteer(args.headless, args.sandbox, args.shmUsage))) {
-      for (const notifier of notifiers) {
-        await notifier.notifyAdmin("⚡️ Puppeteer could not be launched, restarting!");
-      }
-      process.kill(process.pid, "SIGINT");
-    }
-    relaunched = true;
-  }
-  if (createNewContext ?? relaunched) {
-    if (!(await browserManager.createFreshContext())) {
-      throw new Error("Fresh context could not be created!");
-    }
-    logger.info("Fresh context created!");
-  }
-}
 interface Runtime {
   store: Store;
   storeConfig: StoreConfiguration;
@@ -165,27 +100,29 @@ async function createRuntime(): Promise<Runtime | undefined> {
 
 function registerProcessHandlers(runtime: Runtime, state: { shouldRun: boolean }): void {
   const { logger, notifiers, cooldownManager, browserManager } = runtime;
-  ["unhandledRejection", "uncaughtException"].forEach((evt) => {
+  for (const evt of ["unhandledRejection", "uncaughtException"]) {
     process.on(evt, (reason, promise) => {
       logger.error("⚡️ Unhandled Rejection at: %O", promise);
       logger.error("⚡️ Unhandled Rejection reason: %O", reason);
       process.kill(process.pid, "SIGINT");
     });
-  });
+  }
 
-  ["SIGINT", "SIGTERM"].forEach((evt) => {
+  for (const evt of ["SIGINT", "SIGTERM"]) {
     process.on(evt, () => {
+      // oxlint-disable-next-line no-console
       console.log("👋 Shutting down...");
       for (const notifier of notifiers) {
         notifier.shutdown();
       }
       cooldownManager.saveCooldowns();
+      // oxlint-disable-next-line no-void
       void browserManager.shutdown();
       state.shouldRun = false;
       const failure = 1;
       process.exit(failure);
     });
-  });
+  }
 }
 
 async function checkWishlists(runtime: Runtime): Promise<void> {
@@ -295,5 +232,5 @@ async function main(): Promise<void> {
   }
 }
 
-// oxlint-disable-next-line unicorn/prefer-top-level-await
+// oxlint-disable-next-line unicorn/prefer-top-level-await, no-void
 void main();
