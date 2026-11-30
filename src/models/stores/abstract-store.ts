@@ -1,3 +1,4 @@
+import { isNonZero } from "../../utils/utils";
 import type { Store } from "./store";
 
 export abstract class CommonStore implements Store {
@@ -14,10 +15,10 @@ export abstract class CommonStore implements Store {
   abstract thumbnail: string;
 
   setSleepTimes(minSleepTime: number | undefined, maxSleepTime: number | undefined): void {
-    if (minSleepTime) {
+    if (isNonZero(minSleepTime)) {
       this.minSleepTime = minSleepTime;
     }
-    if (maxSleepTime) {
+    if (isNonZero(maxSleepTime)) {
       this.maxSleepTime = maxSleepTime;
     }
   }

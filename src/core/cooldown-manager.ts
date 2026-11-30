@@ -67,7 +67,7 @@ export class CooldownManager {
       };
     } else {
       cooldownTime = {
-        minutes: hasCookies ? this.cooldownStockWithCookiesMinutes : this.cooldownStockNoCookiesMinutes,
+        minutes: hasCookies === true ? this.cooldownStockWithCookiesMinutes : this.cooldownStockNoCookiesMinutes,
       };
     }
     const endTime = add(new Date(), cooldownTime);

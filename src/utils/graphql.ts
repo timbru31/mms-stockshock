@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Store } from "../models/stores/store";
+import { HTTPStatusCode } from "./http";
 import { GRAPHQL_CLIENT_VERSION } from "./utils";
 
 export interface GraphQLRequest {
@@ -14,6 +15,14 @@ export interface GraphQLResponse<T> {
   status: number;
   body: T | null;
   retryAfterHeader?: string | null;
+}
+
+export function hasErrors(body: { errors?: unknown }): boolean {
+  return body.errors !== undefined && body.errors !== null;
+}
+
+export function isSuccessfulResponse<T extends { errors?: unknown }>(res: GraphQLResponse<T>): res is GraphQLResponse<T> & { body: T } {
+  return res.status === HTTPStatusCode.OK && res.body !== null && !hasErrors(res.body);
 }
 
 // Runs inside the browser page via page.evaluate, so it must not reference anything outside its own body.

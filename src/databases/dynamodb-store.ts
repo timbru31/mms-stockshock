@@ -3,6 +3,7 @@ import { DynamoDBClient, GetItemCommand, UpdateItemCommand } from "@aws-sdk/clie
 import type { Product } from "../models/api/product";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
+import { isNonEmpty } from "../utils/utils";
 import type { DatabaseConnection } from "./database-connection";
 
 export class DynamoDBStore implements DatabaseConnection {
@@ -17,7 +18,7 @@ export class DynamoDBStore implements DatabaseConnection {
     const options = {
       region: this.storeConfiguration.dynamo_db_region,
     } as DynamoDBClientConfig;
-    if (this.storeConfiguration.dynamo_db_access_key && this.storeConfiguration.dynamo_db_secret_access_key) {
+    if (isNonEmpty(this.storeConfiguration.dynamo_db_access_key) && isNonEmpty(this.storeConfiguration.dynamo_db_secret_access_key)) {
       options.credentials = {
         accessKeyId: this.storeConfiguration.dynamo_db_access_key,
         secretAccessKey: this.storeConfiguration.dynamo_db_secret_access_key,
@@ -105,7 +106,7 @@ export class DynamoDBStore implements DatabaseConnection {
     try {
       const response = await this.client.send(command);
       const priceString = response.Item?.price.N;
-      return priceString ? Number(priceString) : NaN;
+      return isNonEmpty(priceString) ? Number(priceString) : NaN;
     } catch (_e: unknown) {
       return NaN;
     }

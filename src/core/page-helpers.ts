@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer";
 import type { Logger } from "winston";
 import type { StoreConfiguration } from "../models/stores/config-model";
-import { setGraphQLClientVersion } from "../utils/utils";
+import { isNonEmpty, setGraphQLClientVersion } from "../utils/utils";
 
 export async function resolveGraphQLClientVersion(
   page: Page | undefined,
@@ -14,13 +14,13 @@ export async function resolveGraphQLClientVersion(
     return versionMetaTag?.getAttribute("content")?.trim() ?? null;
   });
 
-  if (graphqlClientVersion) {
+  if (isNonEmpty(graphqlClientVersion)) {
     setGraphQLClientVersion(graphqlClientVersion);
     logger.info(`Using GraphQL client version ${graphqlClientVersion}`);
     return true;
   }
 
-  if (storeConfiguration.graphql_version) {
+  if (isNonEmpty(storeConfiguration.graphql_version)) {
     setGraphQLClientVersion(storeConfiguration.graphql_version);
     logger.warn(`Unable to resolve GraphQL client version from ${startUrl}, falling back to configured value`);
     logger.info(`Using GraphQL client version ${storeConfiguration.graphql_version}`);

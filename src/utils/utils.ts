@@ -104,3 +104,12 @@ export function noop(): void {}
 export function noopPromise(): Promise<void> {
   return Promise.resolve();
 }
+
+export function isNonEmpty(value: string | null | undefined): value is string {
+  return value !== undefined && value !== null && value !== "";
+}
+
+// Mirrors the truthiness of a number: undefined, 0 and NaN count as "no value"
+export function isNonZero(value: number | null | undefined): value is number {
+  return value !== undefined && value !== null && value !== 0 && !Number.isNaN(value);
+}

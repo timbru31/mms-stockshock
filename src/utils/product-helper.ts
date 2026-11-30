@@ -4,6 +4,7 @@ import { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Product } from "../models/api/product";
 import type { Notifier } from "../models/notifier";
 import type { Store } from "../models/stores/store";
+import { isNonEmpty } from "./utils";
 
 export class ProductHelper {
   private readonly fallbackAmount = 0;
@@ -93,7 +94,7 @@ export class ProductHelper {
       return "";
     }
     const replacement = replacements?.get(magician ? `${item.productId}*` : item.productId);
-    if (replacement) {
+    if (isNonEmpty(replacement)) {
       return replacement;
     }
 
@@ -208,7 +209,7 @@ export class ProductHelper {
   ): Promise<void> {
     const itemId = item.productId;
     // Delete the cooldown in case the stock changes to really available
-    if (!cooldownManager.getItem(itemId)?.isProductBuyable && isProductBuyable) {
+    if (cooldownManager.getItem(itemId)?.isProductBuyable !== true && isProductBuyable) {
       cooldownManager.deleteCooldown(itemId);
     }
 
