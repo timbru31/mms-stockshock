@@ -12,9 +12,9 @@ import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
 import { buildLoginRequest, buildLoginV2Request } from "./login-requests";
 import { patchHairlineDetection, resolveGraphQLClientVersion } from "./page-helpers";
-import { fetchInBrowser, type GraphQLRequest, type GraphQLResponse } from "../utils/graphql";
+import { fetchInBrowser, hasErrors, isSuccessfulResponse, type GraphQLRequest, type GraphQLResponse } from "../utils/graphql";
 import { HTTPStatusCode } from "../utils/http";
-import { shuffle, sleep } from "../utils/utils";
+import { isNonEmpty, isNonZero, shuffle, sleep } from "../utils/utils";
 
 export class BrowserManager {
   reLoginRequired = true;
@@ -46,8 +46,9 @@ export class BrowserManager {
     this.storeConfiguration = storeConfiguration;
     this.notifiers = notifiers;
 
-    if (this.storeConfiguration.proxy_urls?.length) {
-      this.proxies = shuffle(this.storeConfiguration.proxy_urls);
+    const proxyUrls = this.storeConfiguration.proxy_urls;
+    if (proxyUrls !== undefined && proxyUrls.length > 0) {
+      this.proxies = shuffle(proxyUrls);
     }
 
     puppeteer.use(StealthPlugin());
@@ -101,8 +102,7 @@ export class BrowserManager {
       res = { status: HTTPStatusCode.Error, body: null };
       this.logger.error("Error, %O", e);
     }
-    // oxlint-disable-next-line typescript/prefer-optional-chain
-    if (res.status !== HTTPStatusCode.OK || !res.body || res.body.errors) {
+    if (!isSuccessfulResponse(res)) {
       if (headless) {
         await this.handleResponseError(query, res);
         for (const notifier of this.notifiers) {
@@ -129,7 +129,7 @@ export class BrowserManager {
     res: { status: number; body: Response | null; retryAfterHeader?: string | null },
   ): Promise<void> {
     this.logger.error(`${query} query did not succeed, status code: ${res.status}`);
-    if (res.body?.errors) {
+    if (res.body !== null && hasErrors(res.body)) {
       this.logger.error("Error: %O", res.body.errors);
     }
     if (res.status <= HTTPStatusCode.Timeout || res.status === HTTPStatusCode.Forbidden || res.status === HTTPStatusCode.TooManyRequests) {
@@ -137,7 +137,7 @@ export class BrowserManager {
         this.rotateProxy();
         this.reLoginRequired = true;
       }
-      if (!this.storeConfiguration.ignore_sleep && res.retryAfterHeader) {
+      if (this.storeConfiguration.ignore_sleep !== true && isNonEmpty(res.retryAfterHeader)) {
         let cooldown = Number(res.retryAfterHeader);
         this.logger.error(`Too many requests, we need to cooldown and sleep ${cooldown} seconds`);
         for (const notifier of this.notifiers) {
@@ -169,7 +169,7 @@ export class BrowserManager {
       args.push("--disable-dev-shm-usage");
     }
 
-    if (this.storeConfiguration.proxy_urls?.length) {
+    if ((this.storeConfiguration.proxy_urls?.length ?? 0) > 0) {
       if (!this.proxyServer) {
         this.proxyServer = new Server({
           port: 0,
@@ -184,7 +184,7 @@ export class BrowserManager {
         await this.proxyServer.listen();
       }
       args.push(`--proxy-server=http://127.0.0.1:${this.proxyServer.port}`);
-    } else if (this.storeConfiguration.proxy_url) {
+    } else if (isNonEmpty(this.storeConfiguration.proxy_url)) {
       args.push(`--proxy-server=${this.storeConfiguration.proxy_url}`);
     }
 
@@ -193,7 +193,7 @@ export class BrowserManager {
       defaultViewport: null,
       args,
     };
-    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+    if (isNonEmpty(process.env.PUPPETEER_EXECUTABLE_PATH)) {
       options.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
     } else {
       options.channel = "chrome";
@@ -216,9 +216,11 @@ export class BrowserManager {
     }
     this.page = await this.browser.newPage();
     await this.configurePage(this.page);
-    const startUrl = this.storeConfiguration.start_url?.trim().length
-      ? this.storeConfiguration.start_url
-      : `${this.store.baseUrl}/${this.store.languageCode}/legal`;
+    const configuredStartUrl = this.storeConfiguration.start_url;
+    const startUrl =
+      configuredStartUrl !== undefined && configuredStartUrl.trim() !== ""
+        ? configuredStartUrl
+        : `${this.store.baseUrl}/${this.store.languageCode}/legal`;
     try {
       await this.page.goto(startUrl, {
         waitUntil: "networkidle0",
@@ -234,7 +236,7 @@ export class BrowserManager {
       return false;
     }
 
-    if (this.store.loginSleepTime) {
+    if (isNonZero(this.store.loginSleepTime)) {
       await sleep(this.store.loginSleepTime);
     }
     return Boolean(this.page);
@@ -246,7 +248,11 @@ export class BrowserManager {
     });
     await patchHairlineDetection(page, this.logger);
 
-    if (this.storeConfiguration.proxy_url && this.storeConfiguration.proxy_username && this.storeConfiguration.proxy_password) {
+    if (
+      isNonEmpty(this.storeConfiguration.proxy_url) &&
+      isNonEmpty(this.storeConfiguration.proxy_username) &&
+      isNonEmpty(this.storeConfiguration.proxy_password)
+    ) {
       await page.authenticate({
         username: this.storeConfiguration.proxy_username,
         password: this.storeConfiguration.proxy_password,
