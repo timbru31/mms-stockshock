@@ -51,8 +51,6 @@ export class BrowserManager {
       this.proxies = shuffle(proxyUrls);
     }
 
-    // StealthPlugin is a plugin factory, not a constructor
-    // oxlint-disable-next-line new-cap
     puppeteer.use(StealthPlugin());
   }
 
