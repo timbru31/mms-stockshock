@@ -1,5 +1,5 @@
 import colors from "@colors/colors/safe";
-import { readFile } from "fs/promises";
+import { readFile } from "node:fs/promises";
 import { parse } from "toml";
 import type { Logger } from "winston";
 import { createLogger as createWinstonLogger, format, transports } from "winston";

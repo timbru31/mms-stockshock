@@ -1,6 +1,6 @@
 import type { Duration } from "date-fns";
 import { add, isAfter, parseISO } from "date-fns";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Product } from "../models/api/product";
 import type { NotificationCooldown } from "../models/cooldown";

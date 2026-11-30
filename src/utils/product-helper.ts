@@ -191,8 +191,8 @@ export class ProductHelper {
     notifiers: Notifier[],
     store: Store,
   ): Promise<void> {
-    const lastKnownPrice = database ? await database.getLastKnownPrice(item.productId) : NaN;
-    const price = item.cofrPriceFeature?.price?.amount ?? NaN;
+    const lastKnownPrice = database ? await database.getLastKnownPrice(item.productId) : Number.NaN;
+    const price = item.cofrPriceFeature?.price?.amount ?? Number.NaN;
     if (price && price !== lastKnownPrice) {
       for (const notifier of notifiers) {
         await notifier.notifyPriceChange(item, lastKnownPrice);

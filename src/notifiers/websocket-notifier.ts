@@ -1,7 +1,7 @@
-import { readFileSync } from "fs";
-import http from "http";
-import https from "https";
-import type { Socket } from "net";
+import { readFileSync } from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import type { Socket } from "node:net";
 import type { Logger } from "winston";
 import WebSocket from "ws";
 import type { CofrProductAggregate } from "../models/api/product-aggregate";
