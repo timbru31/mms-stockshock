@@ -34,11 +34,11 @@ export class TelegramNotifier implements Notifier {
     if (storeConfig.id_replacements) {
       const key = 0;
       const value = 1;
-      storeConfig.id_replacements.forEach((pair) => {
+      for (const pair of storeConfig.id_replacements) {
         const id = pair[key];
         const url = pair[value];
         this.replacements.set(id, url);
-      });
+      }
     }
   }
 
@@ -59,30 +59,9 @@ export class TelegramNotifier implements Notifier {
       return;
     }
 
-    let message: string;
-    const fullAlert = this.productHelper.isProductBuyable(item, this.checkOnlineStatus, this.checkInAssortment);
-    if (fullAlert) {
-      message = this.addTimestamp(
-        `\uD83D\uDFE2 Produkt bei ${this.store.getShortName()} verfügbar: \n\n${item.cofrCoreFeature?.productName ?? item.productId}` +
-          `\nPreis : ${item.cofrPriceFeature?.price?.amount ?? "0"} ${item.cofrPriceFeature?.currency ?? "𑿠"}!` +
-          `\n\n${this.productHelper.getProductURL(item, this.store, this.replacements)}`,
-      );
-    } else if (this.productHelper.canProductBeAddedToBasket(item, this.checkOnlineStatus, this.checkInAssortment)) {
-      if (!this.shoppingCartAlerts) {
-        return;
-      }
-      message = this.addTimestamp(
-        `\uD83D\uDED2 Produkt bei ${this.store.getShortName()} kann zum Warenkorb hinzugefügt werden: ` +
-          `\n\n${item.cofrCoreFeature?.productName ?? item.productId} ` +
-          `\nPreis : ${item.cofrPriceFeature?.price?.amount ?? "0"} ${item.cofrPriceFeature?.currency ?? "𑿠"}!` +
-          `\n\n${this.productHelper.getProductURL(item, this.store, this.replacements)}`,
-      );
-    } else {
-      message = this.addTimestamp(
-        `\uD83D\uDFE1 Produkt bei ${this.store.getShortName()} für Warenkorb-Parker: \n\n${item.cofrCoreFeature?.productName ?? item.productId} ` +
-          `\nPreis : ${item.cofrPriceFeature?.price?.amount ?? "0"} ${item.cofrPriceFeature?.currency ?? "𑿠"}! ` +
-          `\n\n${this.productHelper.getProductURL(item, this.store, this.replacements)}`,
-      );
+    const message = this.createStockMessage(item);
+    if (message === undefined) {
+      return;
     }
 
     try {
@@ -90,6 +69,26 @@ export class TelegramNotifier implements Notifier {
     } catch (error: unknown) {
       this.logger.error("Error sending message, %O", error);
     }
+  }
+
+  private createStockMessage(item: CofrProductAggregate): string | undefined {
+    const shortName = this.store.getShortName();
+    const name = item.cofrCoreFeature?.productName ?? item.productId;
+    const price = `${item.cofrPriceFeature?.price?.amount ?? "0"} ${item.cofrPriceFeature?.currency ?? "𑿠"}`;
+    const url = this.productHelper.getProductURL(item, this.store, this.replacements);
+
+    if (this.productHelper.isProductBuyable(item, this.checkOnlineStatus, this.checkInAssortment)) {
+      return this.addTimestamp(`\uD83D\uDFE2 Produkt bei ${shortName} verfügbar: \n\n${name}\nPreis : ${price}!\n\n${url}`);
+    }
+    if (this.productHelper.canProductBeAddedToBasket(item, this.checkOnlineStatus, this.checkInAssortment)) {
+      if (!this.shoppingCartAlerts) {
+        return undefined;
+      }
+      return this.addTimestamp(
+        `\uD83D\uDED2 Produkt bei ${shortName} kann zum Warenkorb hinzugefügt werden: \n\n${name} \nPreis : ${price}!\n\n${url}`,
+      );
+    }
+    return this.addTimestamp(`\uD83D\uDFE1 Produkt bei ${shortName} für Warenkorb-Parker: \n\n${name} \nPreis : ${price}! \n\n${url}`);
   }
 
   async notifyPriceChange(): Promise<void> {
