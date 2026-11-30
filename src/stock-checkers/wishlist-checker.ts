@@ -34,7 +34,7 @@ export class WishlistChecker {
   private readonly productHelper = new ProductHelper();
   private readonly database: DatabaseConnection | undefined;
   private readonly defaultOffset = 0;
-  private readonly wishlistRaceTimeout = 10000;
+  private readonly wishlistRaceTimeout = 10_000;
 
   constructor(
     store: Store,

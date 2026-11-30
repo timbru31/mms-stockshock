@@ -164,9 +164,9 @@ void (async function () {
     process.kill(process.pid, "SIGINT");
   }
 
-  const categoryRaceTimeout = 10000;
-  const wishlistRaceTimeout = 60000;
-  const loginRaceTimeout = 30000;
+  const categoryRaceTimeout = 10_000;
+  const wishlistRaceTimeout = 60_000;
+  const loginRaceTimeout = 30_000;
 
   // oxlint-disable-next-line no-unmodified-loop-condition, typescript/no-unnecessary-condition
   while (shouldRun) {
@@ -183,8 +183,8 @@ void (async function () {
             reLoginIfRequired(browserManager, args, email, password, notifiers, logger, storeConfig.use_new_login ?? false),
             sleep(loginRaceTimeout),
           ]);
-        } catch (e: unknown) {
-          await notifyAdmins(notifiers, `⚡️ Boop, I'm alive but checking wishlist for ${email} errored`, e);
+        } catch (error: unknown) {
+          await notifyAdmins(notifiers, `⚡️ Boop, I'm alive but checking wishlist for ${email} errored`, error);
           continue;
         }
         const basketProducts = await Promise.race([
@@ -232,9 +232,9 @@ void (async function () {
 
       cooldownManager.cleanupCooldowns();
       await sleep(store.getSleepTime());
-    } catch (e: unknown) {
-      await notifyAdmins(notifiers, "⚡️ Boop, I'm alive but checking your stock errored!", e);
-      if (e instanceof Error && e.message.includes("Failed to launch the browser process")) {
+    } catch (error: unknown) {
+      await notifyAdmins(notifiers, "⚡️ Boop, I'm alive but checking your stock errored!", error);
+      if (error instanceof Error && error.message.includes("Failed to launch the browser process")) {
         process.kill(process.pid, "SIGINT");
       } else {
         browserManager.reLoginRequired = true;

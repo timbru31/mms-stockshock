@@ -89,7 +89,7 @@ export class DynamoDBStore implements DatabaseConnection {
     try {
       const response = await this.client.send(command);
       return response.Item?.cookies.L?.length ?? this.fallbackAmount;
-    } catch (_e: unknown) {
+    } catch {
       return this.fallbackAmount;
     }
   }
@@ -107,7 +107,7 @@ export class DynamoDBStore implements DatabaseConnection {
       const response = await this.client.send(command);
       const priceString = response.Item?.price.N;
       return isNonEmpty(priceString) ? Number(priceString) : NaN;
-    } catch (_e: unknown) {
+    } catch {
       return NaN;
     }
   }

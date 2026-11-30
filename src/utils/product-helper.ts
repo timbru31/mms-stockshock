@@ -1,6 +1,6 @@
 import type { CooldownManager } from "../core/cooldown-manager";
 import type { DatabaseConnection } from "../databases/database-connection";
-import { CofrProductAggregate } from "../models/api/product-aggregate";
+import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Product } from "../models/api/product";
 import type { Notifier } from "../models/notifier";
 import type { Store } from "../models/stores/store";
@@ -33,8 +33,9 @@ export class ProductHelper {
     switch (item.cofrDeliveryFeature?.delivery?.deliveryStatus) {
       case "AVAILABLE_ON_NEXT_DAY":
       case "AVAILABLE_WITHIN_REASONABLE_TIME_FRAME":
-      case "AVAILABLE_OUTSIDE_REASONABLE_TIME_FRAME":
+      case "AVAILABLE_OUTSIDE_REASONABLE_TIME_FRAME": {
         return true;
+      }
       case "PERMANENTLY_NOT_AVAILABLE":
       case "NOT_AVAILABLE": {
         return false;
@@ -42,8 +43,9 @@ export class ProductHelper {
       case undefined: {
         return false;
       }
-      default:
+      default: {
         return false;
+      }
     }
   }
 
@@ -62,8 +64,9 @@ export class ProductHelper {
       switch (item.cofrDeliveryFeature?.delivery?.deliveryStatus) {
         case "AVAILABLE_ON_NEXT_DAY":
         case "AVAILABLE_WITHIN_REASONABLE_TIME_FRAME":
-        case "AVAILABLE_OUTSIDE_REASONABLE_TIME_FRAME":
+        case "AVAILABLE_OUTSIDE_REASONABLE_TIME_FRAME": {
           return true;
+        }
         case "PERMANENTLY_NOT_AVAILABLE":
         case "NOT_AVAILABLE": {
           return false;

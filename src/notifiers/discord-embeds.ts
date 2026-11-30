@@ -129,7 +129,7 @@ export class DiscordEmbedFactory {
       });
     }
 
-    const emoji = isNonZero(oldPrice) ? (delta > this.zero ? "⏫" : "⏬") : "🚨";
+    const emoji = isNonZero(oldPrice) ? this.getDirectionEmoji(delta) : "🚨";
     embed.setDescription(isNonZero(oldPrice) ? `${emoji} Price change` : `${emoji} New product detected`);
     embed.setColor(delta > this.zero ? "#c31515" : "#7ab05e");
 
@@ -138,6 +138,10 @@ export class DiscordEmbedFactory {
       ? `${emoji} ${productName} [${productId}] changed the price from ${oldPrice} ${currency} to ${newPrice} ${currency} (${deltaPercentage.toFixed(precision)}%)`
       : `${emoji} ${productName} [${productId}] has been added!`;
     return { embed, message };
+  }
+
+  private getDirectionEmoji(delta: number): string {
+    return delta > this.zero ? "⏫" : "⏬";
   }
 
   private addAuthor(embed: EmbedBuilder, item: CofrProductAggregate): void {

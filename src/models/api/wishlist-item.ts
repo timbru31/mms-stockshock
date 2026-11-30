@@ -1,4 +1,4 @@
-import { CofrProductAggregate } from "./product-aggregate";
+import type { CofrProductAggregate } from "./product-aggregate";
 
 export interface WishlistItem {
   id: string;

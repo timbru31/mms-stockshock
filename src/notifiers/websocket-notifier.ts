@@ -65,15 +65,13 @@ export class WebSocketNotifier implements Notifier {
       return null;
     }
 
-    let server: http.Server | https.Server;
-    if (storeConfig.websocket_https === true && isNonEmpty(storeConfig.websocket_cert_path) && isNonEmpty(storeConfig.websocket_key_path)) {
-      server = https.createServer({
-        cert: readFileSync(storeConfig.websocket_cert_path),
-        key: readFileSync(storeConfig.websocket_key_path),
-      });
-    } else {
-      server = http.createServer();
-    }
+    const server: http.Server | https.Server =
+      storeConfig.websocket_https === true && isNonEmpty(storeConfig.websocket_cert_path) && isNonEmpty(storeConfig.websocket_key_path)
+        ? https.createServer({
+            cert: readFileSync(storeConfig.websocket_cert_path),
+            key: readFileSync(storeConfig.websocket_key_path),
+          })
+        : http.createServer();
     const wss = new WebSocket.Server({ noServer: true });
 
     server.on("upgrade", (request: http.IncomingMessage, socket: Socket, head: Buffer) => {
@@ -97,7 +95,7 @@ export class WebSocketNotifier implements Notifier {
     const defaultPort = 8080;
     server.listen(storeConfig.websocket_port ?? defaultPort);
 
-    const heartbeatInMilliseconds = 30000;
+    const heartbeatInMilliseconds = 30_000;
     this.heartBeatPing = setInterval(() => {
       for (const client of wss.clients) {
         if (client.readyState === WebSocket.OPEN) {
@@ -114,7 +112,7 @@ export class WebSocketNotifier implements Notifier {
       return;
     }
     if (this.wss) {
-      for (const client of shuffle(Array.from(this.wss.clients))) {
+      for (const client of shuffle([...this.wss.clients])) {
         if (client.readyState === WebSocket.OPEN) {
           client.send(
             JSON.stringify({

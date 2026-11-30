@@ -13,10 +13,12 @@ export function setGraphQLClientVersion(version: string): void {
 
 function getEmojiForLevel(level: string) {
   switch (colors.stripColors(level)) {
-    case "info":
+    case "info": {
       return "🧚";
-    default:
+    }
+    default: {
       return "⚡️";
+    }
   }
 }
 
@@ -31,22 +33,22 @@ export function sleep<T>(sleepTime: number, returnValue?: T): Promise<T | undefi
 }
 
 export async function loadConfig(logger: Logger): Promise<ConfigModel | null> {
-  const configFile = await readFile("stores.toml", "utf-8");
+  const configFile = await readFile("stores.toml", "utf8");
   let config: ConfigModel | null = null;
   try {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     config = parse(configFile) as ConfigModel;
-  } catch (e: unknown) {
+  } catch (error: unknown) {
     logger.error("Uh oh! Unable to parse the config file!");
-    logger.error(e);
+    logger.error(error);
   }
   return config;
 }
 
 export function createLogger(): Logger {
-  const customLogFormat = format.printf((info) => {
-    return `${String(info.timestamp)} [${getEmojiForLevel(info.level)}] ${info.level}: ${String(info.message)} `;
-  });
+  const customLogFormat = format.printf(
+    (info) => `${String(info.timestamp)} [${getEmojiForLevel(info.level)}] ${info.level}: ${String(info.message)} `,
+  );
 
   return createWinstonLogger({
     transports: [
@@ -76,7 +78,7 @@ export function createLogger(): Logger {
   });
 }
 
-// see https://stackoverflow.com/a/2450976/1902598
+// See https://stackoverflow.com/a/2450976/1902598
 export function shuffle<T>(array: T[]): T[] {
   let currentIndex = array.length;
   let temporaryValue: T;

@@ -87,8 +87,8 @@ export class TelegramNotifier implements Notifier {
 
     try {
       await this.telegramBot.telegram.sendMessage(this.channelId, message);
-    } catch (e: unknown) {
-      this.logger.error("Error sending message, %O", e);
+    } catch (error: unknown) {
+      this.logger.error("Error sending message, %O", error);
     }
   }
 
@@ -104,12 +104,12 @@ export class TelegramNotifier implements Notifier {
     try {
       this.telegramBot = new Telegraf(apiKey);
       this.channelId = channelId;
-    } catch (e: unknown) {
-      this.logger.error("Error creating Telegram client: %O", e);
+    } catch (error: unknown) {
+      this.logger.error("Error creating Telegram client: %O", error);
     }
   }
 
   private addTimestamp(message: string) {
-    return message + "\n\n" + format(new Date(), " [dd.MM.yyyy HH:mm:ss]");
+    return `${message}\n\n${format(new Date(), " [dd.MM.yyyy HH:mm:ss]")}`;
   }
 }

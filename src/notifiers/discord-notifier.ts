@@ -31,7 +31,7 @@ export class DiscordNotifier implements Notifier {
   private readonly replacements = new Map<string, string>();
   private readonly embedSettings: EmbedSettings;
   private readonly embeds: DiscordEmbedFactory;
-  private readonly discordBotTimeout = 10000;
+  private readonly discordBotTimeout = 10_000;
 
   constructor(store: Store, storeConfig: StoreConfiguration, logger: Logger) {
     this.store = store;
@@ -73,8 +73,8 @@ export class DiscordNotifier implements Notifier {
       const decoratedMessage = decorateMessageWithRoles(storeEnrichedMessage, this.adminRolePing);
       try {
         await this.adminChannel.send(decoratedMessage);
-      } catch (e: unknown) {
-        this.logger.error("Error sending message, error: %O", e);
+      } catch (error: unknown) {
+        this.logger.error("Error sending message, error: %O", error);
       }
     }
   }
@@ -90,8 +90,8 @@ export class DiscordNotifier implements Notifier {
       );
       try {
         await this.adminChannel.send(message);
-      } catch (e: unknown) {
-        this.logger.error("Error sending message, error: %O", e);
+      } catch (error: unknown) {
+        this.logger.error("Error sending message, error: %O", error);
       }
     }
   }
@@ -106,8 +106,8 @@ export class DiscordNotifier implements Notifier {
       if (this.cookieChannel) {
         try {
           await this.cookieChannel.send(message);
-        } catch (e: unknown) {
-          this.logger.error("Error sending message, error: %O", e);
+        } catch (error: unknown) {
+          this.logger.error("Error sending message, error: %O", error);
         }
       }
     }
@@ -134,8 +134,8 @@ export class DiscordNotifier implements Notifier {
               await this.getRolePingsForTitle(item.cofrCoreFeature?.productName ?? "", stockChannelForItem),
             ),
           });
-        } catch (e: unknown) {
-          this.logger.error("Error sending message, error: %O", e);
+        } catch (error: unknown) {
+          this.logger.error("Error sending message, error: %O", error);
         }
       }
     }
@@ -151,8 +151,8 @@ export class DiscordNotifier implements Notifier {
             embeds: [embed],
             content: decorateMessageWithRoles(message, this.priceChangeRolePing),
           });
-        } catch (e: unknown) {
-          this.logger.error("Error sending message, error: %O", e);
+        } catch (error: unknown) {
+          this.logger.error("Error sending message, error: %O", error);
         }
       }
     }

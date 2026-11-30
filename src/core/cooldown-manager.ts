@@ -1,4 +1,5 @@
-import { Duration, add, isAfter, parseISO } from "date-fns";
+import type { Duration } from "date-fns";
+import { add, isAfter, parseISO } from "date-fns";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import type { CofrProductAggregate } from "../models/api/product-aggregate";
 import type { Product } from "../models/api/product";
@@ -20,7 +21,7 @@ export class CooldownManager {
       try {
         this.basketCooldowns = new Map(
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          JSON.parse(readFileSync("basket-cooldowns.json", "utf-8")) as Iterable<readonly [string, NotificationCooldown]>,
+          JSON.parse(readFileSync("basket-cooldowns.json", "utf8")) as Iterable<readonly [string, NotificationCooldown]>,
         );
       } catch {
         this.basketCooldowns = new Map<string, NotificationCooldown>();
@@ -30,7 +31,7 @@ export class CooldownManager {
     if (existsSync("cooldowns.json")) {
       try {
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-        this.cooldowns = new Map(JSON.parse(readFileSync("cooldowns.json", "utf-8")) as Iterable<readonly [string, NotificationCooldown]>);
+        this.cooldowns = new Map(JSON.parse(readFileSync("cooldowns.json", "utf8")) as Iterable<readonly [string, NotificationCooldown]>);
       } catch {
         this.cooldowns = new Map<string, NotificationCooldown>();
       }
@@ -120,9 +121,9 @@ export class CooldownManager {
   }
 
   saveCooldowns(): void {
-    const basketCooldowns = JSON.stringify(Array.from(this.basketCooldowns.entries()));
-    const cooldowns = JSON.stringify(Array.from(this.cooldowns.entries()));
-    writeFileSync("basket-cooldowns.json", basketCooldowns, "utf-8");
-    writeFileSync("cooldowns.json", cooldowns, "utf-8");
+    const basketCooldowns = JSON.stringify([...this.basketCooldowns.entries()]);
+    const cooldowns = JSON.stringify([...this.cooldowns.entries()]);
+    writeFileSync("basket-cooldowns.json", basketCooldowns, "utf8");
+    writeFileSync("cooldowns.json", cooldowns, "utf8");
   }
 }

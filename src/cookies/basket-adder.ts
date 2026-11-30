@@ -92,8 +92,8 @@ export class BasketAdder {
   private async createFreshContext(): Promise<boolean> {
     try {
       return await this.browserManager.createFreshContext();
-    } catch (e: unknown) {
-      this.logger.error("Context creation failed, error %O", e);
+    } catch (error: unknown) {
+      this.logger.error("Context creation failed, error %O", error);
       return false;
     }
   }
@@ -101,7 +101,7 @@ export class BasketAdder {
   private async addProduct(productId: string): Promise<boolean> {
     let res: GraphQLResponse<AddProductResponse>;
     try {
-      const page = this.browserManager.page;
+      const { page } = this.browserManager;
       if (!page) {
         throw new Error("Page is undefined");
       }
@@ -112,9 +112,9 @@ export class BasketAdder {
           body: null,
         }),
       ]);
-    } catch (e: unknown) {
+    } catch (error: unknown) {
       res = { status: HTTPStatusCode.Error, body: null };
-      this.logger.error("Error, %O", e);
+      this.logger.error("Error, %O", error);
     }
     return res.status === HTTPStatusCode.OK && res.body !== null;
   }
@@ -141,13 +141,14 @@ export class BasketAdder {
 
   private async collectCookie(productId: string, cookies: string[]): Promise<void> {
     try {
-      const basketCookie = (await this.browserManager.browser!.cookies()).find((cookie) => cookie.name === "r");
+      const browserCookies = await this.browserManager.browser!.cookies();
+      const basketCookie = browserCookies.find((cookie) => cookie.name === "r");
       if (basketCookie) {
         cookies.push(basketCookie.value);
         this.logger.info(`Made cookie ${basketCookie.value} for product ${productId}: ${this.store.baseUrl}?cookie=${basketCookie.value}`);
       }
-    } catch (e: unknown) {
-      this.logger.error("Unable to get cookie from page, error %O", e);
+    } catch (error: unknown) {
+      this.logger.error("Unable to get cookie from page, error %O", error);
     }
   }
 

@@ -31,8 +31,8 @@ export class BrowserManager {
   private readonly defaultProxyIndex = 0;
   private proxyIndex = this.defaultProxyIndex;
   private proxyServer: Server | undefined;
-  private readonly launchRaceTimeout = 15000;
-  private readonly loginRaceTimeout = 10000;
+  private readonly launchRaceTimeout = 15_000;
+  private readonly loginRaceTimeout = 10_000;
   private readonly freshContextRaceTimeout = 6000;
   private readonly baseWidth = 1024;
   private readonly baseHeight = 768;
@@ -51,6 +51,8 @@ export class BrowserManager {
       this.proxies = shuffle(proxyUrls);
     }
 
+    // StealthPlugin is a plugin factory, not a constructor
+    // oxlint-disable-next-line new-cap
     puppeteer.use(StealthPlugin());
   }
 
@@ -98,9 +100,9 @@ export class BrowserManager {
           body: { errors: "Timeout" },
         }),
       ]);
-    } catch (e: unknown) {
+    } catch (error: unknown) {
       res = { status: HTTPStatusCode.Error, body: null };
-      this.logger.error("Error, %O", e);
+      this.logger.error("Error, %O", error);
     }
     if (!isSuccessfulResponse(res)) {
       if (headless) {
@@ -230,8 +232,8 @@ export class BrowserManager {
         this.rotateProxy();
         return false;
       }
-    } catch (e: unknown) {
-      this.logger.error("Unable to visit start page..., %O", e);
+    } catch (error: unknown) {
+      this.logger.error("Unable to visit start page..., %O", error);
       this.rotateProxy();
       return false;
     }
@@ -274,8 +276,8 @@ export class BrowserManager {
     if (this.page) {
       try {
         await this.page.close();
-      } catch (e: unknown) {
-        this.logger.error("Unable to close page, %O", e);
+      } catch (error: unknown) {
+        this.logger.error("Unable to close page, %O", error);
       } finally {
         this.page = undefined;
       }
@@ -283,8 +285,8 @@ export class BrowserManager {
     if (this.browser) {
       try {
         await this.browser.close();
-      } catch (e: unknown) {
-        this.logger.error("Unable to close browser, %O", e);
+      } catch (error: unknown) {
+        this.logger.error("Unable to close browser, %O", error);
       } finally {
         this.browser = undefined;
       }

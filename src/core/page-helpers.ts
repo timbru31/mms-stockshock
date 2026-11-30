@@ -35,13 +35,13 @@ export async function resolveGraphQLClientVersion(
 export async function patchHairlineDetection(page: Page | undefined, logger: Logger): Promise<void> {
   try {
     await page?.evaluateOnNewDocument(() => {
-      // store the existing descriptor
+      // Store the existing descriptor
       const elementDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
 
-      // redefine the property with a patched descriptor
+      // Redefine the property with a patched descriptor
       Object.defineProperty(HTMLDivElement.prototype, "offsetHeight", {
         ...elementDescriptor,
-        get: function (this: HTMLElement) {
+        get(this: HTMLElement) {
           if (this.id === "modernizr") {
             return 1;
           }
@@ -51,7 +51,7 @@ export async function patchHairlineDetection(page: Page | undefined, logger: Log
         },
       });
     });
-  } catch (e: unknown) {
-    logger.error("Unable to patch hairline detection, error %O", e);
+  } catch (error: unknown) {
+    logger.error("Unable to patch hairline detection, error %O", error);
   }
 }
