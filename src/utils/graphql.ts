@@ -102,6 +102,7 @@ export function buildExtensions(store: Store, sha256Hash: string, isLoyDowngrade
       country: store.countryCode,
       language: store.languageCode,
       globalLoyaltyProgram: true,
+      // oxlint-disable-next-line oxc/no-rest-spread-properties
       ...(isLoyDowngradeReq && { isLoyDowngradeReq }),
       isOneAccountProgramActive: true,
       shouldInactiveContractsBeHidden: true,

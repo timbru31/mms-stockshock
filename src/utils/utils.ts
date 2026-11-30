@@ -101,7 +101,9 @@ export function shuffle<T>(array: T[]): T[] {
   return array;
 }
 
-export function noop(): void {}
+export function noop(): void {
+  // Intentionally empty
+}
 
 export function noopPromise(): Promise<void> {
   return Promise.resolve();

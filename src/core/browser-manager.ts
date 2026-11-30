@@ -57,7 +57,7 @@ export class BrowserManager {
   }
 
   rotateProxy(): void {
-    this.proxyIndex++;
+    this.proxyIndex += 1;
     if (this.proxyIndex >= this.proxies.length) {
       this.proxyIndex = 0;
     }

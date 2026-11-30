@@ -35,6 +35,7 @@ export class DiscordNotifier implements Notifier {
 
   constructor(store: Store, storeConfig: StoreConfiguration, logger: Logger) {
     this.store = store;
+    // oxlint-disable-next-line no-void
     void this.setupDiscordBot(storeConfig);
     setTimeout(() => {
       this.discordBotReady = true;
@@ -57,11 +58,11 @@ export class DiscordNotifier implements Notifier {
     if (storeConfig.id_replacements) {
       const key = 0;
       const value = 1;
-      storeConfig.id_replacements.forEach((pair) => {
+      for (const pair of storeConfig.id_replacements) {
         const id = pair[key];
         const url = pair[value];
         this.replacements.set(id, url);
-      });
+      }
     }
   }
 
@@ -167,6 +168,7 @@ export class DiscordNotifier implements Notifier {
       intents: [],
     });
     await this.discordBot.login(storeConfig.discord_bot_token);
+    // oxlint-disable-next-line no-void
     this.discordBot.once("clientReady", () => void this.setupChannelsAndRoles(storeConfig));
 
     this.discordBot.on("rateLimit", (error: unknown) => {
@@ -209,6 +211,7 @@ export class DiscordNotifier implements Notifier {
     const key = 0;
     const value = 1;
     if (storeConfig.stock_discord_regex_channel) {
+      // oxlint-disable-next-line no-void
       void storeConfig.stock_discord_regex_channel.map(async (pair) => {
         const regexpStr = pair[key];
         const channelIds = pair[value].split(",");
@@ -230,12 +233,12 @@ export class DiscordNotifier implements Notifier {
     const value = 1;
     this.stockRolePing = this.emptyToUndefined(storeConfig.stock_discord_role_ping ?? storeConfig.discord_role_ping);
     if (storeConfig.stock_discord_regex_role_ping) {
-      storeConfig.stock_discord_regex_role_ping.forEach((pair) => {
+      for (const pair of storeConfig.stock_discord_regex_role_ping) {
         const regexpStr = pair[key];
         const roleId = pair[value].split(",");
         const regexp = new RegExp(regexpStr, "iu");
         this.stockRegexRolePing.set(regexp, roleId);
-      });
+      }
     }
   }
 
@@ -268,7 +271,7 @@ export class DiscordNotifier implements Notifier {
         }
         // In case we have the wildcard role active, increase the threshold for the fallback
         if (regexp.source === ".*") {
-          threshold++;
+          threshold += 1;
         }
         rolePings.push(id);
       }

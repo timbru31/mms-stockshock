@@ -57,11 +57,9 @@ export class BasketAdder {
     }
 
     if (this.basketProducts.size > 0 && cookieAmount) {
-      if (!newSession) {
-        cookieAmount = this.oneCookie;
-      }
+      const amount = newSession ? cookieAmount : this.oneCookie;
       for (const [id, product] of this.basketProducts.entries()) {
-        const cookies = await this.createCookiesForProduct(id, cookieAmount, newSession);
+        const cookies = await this.createCookiesForProduct(id, amount, newSession);
         if (cookies.length > 0) {
           await this.announceCookies(product, cookies);
         }
@@ -73,7 +71,7 @@ export class BasketAdder {
 
   private async createCookiesForProduct(id: string, cookieAmount: number, newSession: boolean): Promise<string[]> {
     const cookies: string[] = [];
-    for (let i = 0; i < cookieAmount; i++) {
+    for (let i = 0; i < cookieAmount; i += 1) {
       if (newSession && !(await this.createFreshContext())) {
         this.logger.error(`Unable to create new context for ${id} try ${i} of ${cookieAmount}. Skipping`);
         await sleep(this.store.getSleepTime());
@@ -141,7 +139,11 @@ export class BasketAdder {
 
   private async collectCookie(productId: string, cookies: string[]): Promise<void> {
     try {
-      const browserCookies = await this.browserManager.browser!.cookies();
+      const { browser } = this.browserManager;
+      if (!browser) {
+        throw new Error("Browser is undefined");
+      }
+      const browserCookies = await browser.cookies();
       const basketCookie = browserCookies.find((cookie) => cookie.name === "r");
       if (basketCookie) {
         cookies.push(basketCookie.value);

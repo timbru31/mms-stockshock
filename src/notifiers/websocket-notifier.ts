@@ -10,6 +10,14 @@ import type { StoreConfiguration } from "../models/stores/config-model";
 import { ProductHelper } from "../utils/product-helper";
 import { isNonEmpty, noopPromise, shuffle } from "../utils/utils";
 
+interface WebSocketExtended extends WebSocket {
+  _socket: Socket;
+}
+
+function isWebSocketExtended(client: WebSocket): client is WebSocketExtended {
+  return "_socket" in client;
+}
+
 export class WebSocketNotifier implements Notifier {
   private heartBeatPing: NodeJS.Timeout | undefined;
   private readonly logger: Logger;
@@ -144,12 +152,4 @@ export class WebSocketNotifier implements Notifier {
     }
     this.wss?.close();
   }
-}
-
-interface WebSocketExtended extends WebSocket {
-  _socket: Socket;
-}
-
-function isWebSocketExtended(client: WebSocket): client is WebSocketExtended {
-  return "_socket" in client;
 }

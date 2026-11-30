@@ -74,6 +74,9 @@ export class ProductHelper {
         case undefined: {
           return false;
         }
+        default: {
+          return false;
+        }
       }
     }
     return false;

@@ -40,6 +40,7 @@ export async function patchHairlineDetection(page: Page | undefined, logger: Log
 
       // Redefine the property with a patched descriptor
       Object.defineProperty(HTMLDivElement.prototype, "offsetHeight", {
+        // oxlint-disable-next-line oxc/no-rest-spread-properties
         ...elementDescriptor,
         get(this: HTMLElement) {
           if (this.id === "modernizr") {

@@ -104,6 +104,13 @@ const STORES: StoreDefinition[] = [
   },
 ];
 
+function promptForStore(): Promise<string> {
+  return select({
+    message: "Please choose the desired store...",
+    choices: STORES.map(({ name, value }) => ({ name, value })),
+  });
+}
+
 export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
   store: Store;
   storeConfig: StoreConfiguration;
@@ -128,11 +135,4 @@ export async function getStoreAndStoreConfig(config: ConfigModel): Promise<{
   store.setSleepTimes(storeConfig.min_sleep_time, storeConfig.max_sleep_time);
 
   return { store, storeConfig, args };
-}
-
-function promptForStore(): Promise<string> {
-  return select({
-    message: "Please choose the desired store...",
-    choices: STORES.map(({ name, value }) => ({ name, value })),
-  });
 }
