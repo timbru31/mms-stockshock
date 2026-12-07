@@ -22,7 +22,7 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1178.0",
+    "@aws-sdk/client-dynamodb": "^3.1180.0",
     "@colors/colors": "^1.6.1",
     "@inquirer/prompts": "^8.8.1",
     "date-fns": "^4.4.0",
