@@ -35,7 +35,7 @@
     "toml": "^5.0.1",
     "user-agents": "^2.1.259",
     "winston": "^3.19.0",
-    "ws": "^8.23.0",
+    "ws": "^8.23.1",
     "yargs": "^18.2.0"
   },
   "devDependencies": {
