@@ -24,7 +24,7 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1186.0",
     "@colors/colors": "^1.6.1",
-    "@inquirer/prompts": "^8.8.1",
+    "@inquirer/prompts": "^9.0.0",
     "date-fns": "^4.4.0",
     "discord.js": "^14.28.1",
     "proxy-chain": "^3.0.3",
