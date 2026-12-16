@@ -36,7 +36,7 @@
     "user-agents": "^2.1.267",
     "winston": "^3.19.0",
     "ws": "^8.23.1",
-    "yargs": "^18.2.0"
+    "yargs": "^18.2.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
