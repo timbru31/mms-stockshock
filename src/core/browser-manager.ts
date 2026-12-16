@@ -1,8 +1,6 @@
 import { confirm } from "@inquirer/prompts";
 import { Server } from "proxy-chain";
-import type { Browser, LaunchOptions, Page } from "puppeteer";
-import puppeteer from "puppeteer-extra";
-import StealthPlugin from "puppeteer-extra-plugin-stealth";
+import { chromium, type Browser, type LaunchOptions, type Page } from "patchright";
 import UserAgent from "user-agents";
 import type { Logger } from "winston";
 import type { LoginResponse } from "../models/api/login-response";
@@ -50,8 +48,6 @@ export class BrowserManager {
     if (proxyUrls !== undefined && proxyUrls.length > 0) {
       this.proxies = shuffle(proxyUrls);
     }
-
-    puppeteer.use(StealthPlugin());
   }
 
   rotateProxy(): void {
@@ -66,8 +62,8 @@ export class BrowserManager {
     await this.proxyServer?.close(true);
   }
 
-  launchPuppeteer(headless = true, sandbox = true, shmUsage = true): Promise<boolean> {
-    return Promise.race([this.launchPuppeteerWithoutTimeout(headless, sandbox, shmUsage), sleep(this.launchRaceTimeout, false)]);
+  launchBrowser(headless = true, sandbox = true, shmUsage = true): Promise<boolean> {
+    return Promise.race([this.launchBrowserWithoutTimeout(headless, sandbox, shmUsage), sleep(this.launchRaceTimeout, false)]);
   }
 
   async logIn(email: string, password: string, headless = true): Promise<void> {
@@ -86,7 +82,7 @@ export class BrowserManager {
     if (!this.browser || !this.page) {
       this.reLaunchRequired = true;
       this.reLoginRequired = true;
-      throw new Error(`Puppeteer context not initialized! ${this.page ? "Browser" : "Page"} is undefined.`);
+      throw new Error(`Browser context not initialized! ${this.page ? "Browser" : "Page"} is undefined.`);
     }
 
     let res: GraphQLResponse<LoginResponse>;
@@ -157,10 +153,10 @@ export class BrowserManager {
     }
   }
 
-  private async launchPuppeteerWithoutTimeout(headless: boolean, sandbox: boolean, shmUsage: boolean): Promise<boolean> {
+  private async launchBrowserWithoutTimeout(headless: boolean, sandbox: boolean, shmUsage: boolean): Promise<boolean> {
     await this.cleanOldReferences();
 
-    const args = [];
+    const args: string[] = [];
     if (!sandbox) {
       args.push("--no-sandbox");
     }
@@ -169,39 +165,49 @@ export class BrowserManager {
       args.push("--disable-dev-shm-usage");
     }
 
+    let proxy: LaunchOptions["proxy"];
     if ((this.storeConfiguration.proxy_urls?.length ?? 0) > 0) {
-      if (!this.proxyServer) {
-        this.proxyServer = new Server({
-          port: 0,
-          prepareRequestFunction: (): { requestAuthentication: boolean; upstreamProxyUrl: string } => {
-            this.logger.info("Using proxy %O", this.proxies[this.proxyIndex]);
-            return {
-              requestAuthentication: false,
-              upstreamProxyUrl: this.proxies[this.proxyIndex],
-            };
-          },
-        });
-        await this.proxyServer.listen();
-      }
-      args.push(`--proxy-server=http://127.0.0.1:${this.proxyServer.port}`);
+      proxy = { server: `http://127.0.0.1:${await this.startProxyServer()}` };
     } else if (isNonEmpty(this.storeConfiguration.proxy_url)) {
-      args.push(`--proxy-server=${this.storeConfiguration.proxy_url}`);
+      proxy = { server: this.storeConfiguration.proxy_url };
+      if (isNonEmpty(this.storeConfiguration.proxy_username) && isNonEmpty(this.storeConfiguration.proxy_password)) {
+        proxy.username = this.storeConfiguration.proxy_username;
+        proxy.password = this.storeConfiguration.proxy_password;
+      }
     }
 
     const options: LaunchOptions = {
       headless,
-      defaultViewport: null,
       args,
+      proxy,
     };
-    if (isNonEmpty(process.env.PUPPETEER_EXECUTABLE_PATH)) {
-      options.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+    if (isNonEmpty(process.env.CHROME_EXECUTABLE_PATH)) {
+      options.executablePath = process.env.CHROME_EXECUTABLE_PATH;
     } else {
       options.channel = "chrome";
     }
-    this.browser = await puppeteer.launch(options);
+    this.browser = await chromium.launch(options);
 
     this.reLaunchRequired = false;
     return Boolean(this.browser);
+  }
+
+  private async startProxyServer(): Promise<number> {
+    if (this.proxyServer) {
+      return this.proxyServer.port;
+    }
+    this.proxyServer = new Server({
+      port: 0,
+      prepareRequestFunction: (): { requestAuthentication: boolean; upstreamProxyUrl: string } => {
+        this.logger.info("Using proxy %O", this.proxies[this.proxyIndex]);
+        return {
+          requestAuthentication: false,
+          upstreamProxyUrl: this.proxies[this.proxyIndex],
+        };
+      },
+    });
+    await this.proxyServer.listen();
+    return this.proxyServer.port;
   }
 
   private async createFreshContextWithoutTimeout(): Promise<boolean> {
@@ -214,8 +220,17 @@ export class BrowserManager {
       await this.page.close();
       this.page = undefined;
     }
-    this.page = await this.browser.newPage();
-    await this.configurePage(this.page);
+    // A new page gets its own context (fresh cookies); closing the page closes that context.
+    this.page = await this.browser.newPage({
+      userAgent: new UserAgent().toString(),
+      viewport: {
+        width: this.baseWidth + Math.floor(Math.random() * this.randomFactor),
+        height: this.baseHeight + Math.floor(Math.random() * this.randomFactor),
+      },
+      // This is the fastest site to render without any JS or CSS bloat
+      javaScriptEnabled: false,
+    });
+    await patchHairlineDetection(this.page, this.logger);
     const configuredStartUrl = this.storeConfiguration.start_url;
     const startUrl =
       configuredStartUrl !== undefined && configuredStartUrl.trim() !== ""
@@ -223,7 +238,7 @@ export class BrowserManager {
         : `${this.store.baseUrl}/${this.store.languageCode}/legal`;
     try {
       await this.page.goto(startUrl, {
-        waitUntil: "networkidle0",
+        waitUntil: "networkidle",
         timeout: 5000,
       });
       if (!(await resolveGraphQLClientVersion(this.page, this.storeConfiguration, this.logger, startUrl))) {
@@ -240,34 +255,6 @@ export class BrowserManager {
       await sleep(this.store.loginSleepTime);
     }
     return Boolean(this.page);
-  }
-
-  private async configurePage(page: Page): Promise<void> {
-    await page.setUserAgent({
-      userAgent: new UserAgent().toString(),
-    });
-    await patchHairlineDetection(page, this.logger);
-
-    if (
-      isNonEmpty(this.storeConfiguration.proxy_url) &&
-      isNonEmpty(this.storeConfiguration.proxy_username) &&
-      isNonEmpty(this.storeConfiguration.proxy_password)
-    ) {
-      await page.authenticate({
-        username: this.storeConfiguration.proxy_username,
-        password: this.storeConfiguration.proxy_password,
-      });
-    }
-
-    const client = await page.createCDPSession();
-    await client.send("Network.clearBrowserCookies");
-
-    // This is the fastest site to render without any JS or CSS bloat
-    await page.setJavaScriptEnabled(false);
-    await page.setViewport({
-      width: this.baseWidth + Math.floor(Math.random() * this.randomFactor),
-      height: this.baseHeight + Math.floor(Math.random() * this.randomFactor),
-    });
   }
 
   private async cleanOldReferences(): Promise<void> {

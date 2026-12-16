@@ -1,7 +1,6 @@
 FROM timbru31/node-chrome:lithium-slim
 
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+ENV CHROME_EXECUTABLE_PATH=/usr/bin/chromium \
     NODE_ENV=production
 
 RUN npm install -g pnpm@12.23.0 \

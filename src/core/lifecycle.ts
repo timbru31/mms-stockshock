@@ -22,9 +22,9 @@ export async function reLoginIfRequired(
     logger.info("Re-Login required!");
     if (browserManager.reLaunchRequired) {
       logger.info("Re-Launch required!");
-      if (!(await browserManager.launchPuppeteer(args.headless, args.sandbox, args.shmUsage))) {
+      if (!(await browserManager.launchBrowser(args.headless, args.sandbox, args.shmUsage))) {
         for (const notifier of notifiers) {
-          await notifier.notifyAdmin("⚡️ Puppeteer could not be launched, restarting!");
+          await notifier.notifyAdmin("⚡️ Browser could not be launched, restarting!");
         }
         process.kill(process.pid, "SIGINT");
       }
@@ -54,9 +54,9 @@ export async function reLaunchIfRequired(
   let relaunched = false;
   if (browserManager.reLaunchRequired) {
     logger.info("Re-Launch required!");
-    if (!(await browserManager.launchPuppeteer(args.headless, args.sandbox, args.shmUsage))) {
+    if (!(await browserManager.launchBrowser(args.headless, args.sandbox, args.shmUsage))) {
       for (const notifier of notifiers) {
-        await notifier.notifyAdmin("⚡️ Puppeteer could not be launched, restarting!");
+        await notifier.notifyAdmin("⚡️ Browser could not be launched, restarting!");
       }
       process.kill(process.pid, "SIGINT");
     }
