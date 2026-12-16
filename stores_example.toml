@@ -102,7 +102,8 @@ log_passwords = false
 # Optional fallback if auto-detection fails:
 # graphql_version = "8.397.5"
 
-# The hashes from the queries. Tend to change often
+# The hashes from the queries change often and are auto-detected from the storefront.
+# Optionally set a value to override the detected one (loginSHA256 is only used if use_new_login = false)
 loginSHA256 = ""
 loginV2SHA256 = ""
 categorySHA256 = ""

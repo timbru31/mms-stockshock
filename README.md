@@ -52,7 +52,7 @@ pnpm install
 ## Configuration & Usage
 
 Copy the `stores_example.toml` to `stores.toml` and configure your credentials.  
-**You need to supply the query hashes from the MM/S API as they change too often to maintain!**
+The GraphQL query hashes (`loginV2SHA256`, `categorySHA256`, ...) are auto-detected from the storefront's JS bundles on start. You can still set them in `stores.toml` to override the detected value.
 
 The GraphQL client version is fetched automatically from `<meta name="version" ...>` on the storefront page.
 You can still set `graphql_version` in `stores.toml` as a fallback.

@@ -8,6 +8,7 @@ import type { Response } from "../models/api/response";
 import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
+import { applyDetectedQueryHashes } from "./hash-detector";
 import { buildLoginRequest, buildLoginV2Request } from "./login-requests";
 import { patchHairlineDetection, resolveGraphQLClientVersion } from "./page-helpers";
 import { fetchInBrowser, hasErrors, isSuccessfulResponse, type GraphQLRequest, type GraphQLResponse } from "../utils/graphql";
@@ -245,6 +246,7 @@ export class BrowserManager {
         this.rotateProxy();
         return false;
       }
+      await applyDetectedQueryHashes(this.page, this.storeConfiguration, this.logger);
     } catch (error: unknown) {
       this.logger.error("Unable to visit start page..., %O", error);
       this.rotateProxy();
