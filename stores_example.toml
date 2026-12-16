@@ -6,9 +6,6 @@ accounts = [["", ""]]
 # Recommended to leave as is, the 404 page will be used as the entrypoint (has very little JS etc to load)
 start_url = ""
 
-# German markets switched to a new login call
-use_new_login = false
-
 # Check for categories (pimCode)
 categories = []
 # Optionally check a title against a given regular expression
@@ -103,8 +100,7 @@ log_passwords = false
 # graphql_version = "8.397.5"
 
 # The hashes from the queries change often and are auto-detected from the storefront.
-# Optionally set a value to override the detected one (loginSHA256 is only used if use_new_login = false)
-loginSHA256 = ""
+# Optionally set a value to override the detected one
 loginV2SHA256 = ""
 categorySHA256 = ""
 wishlistSHA256 = ""

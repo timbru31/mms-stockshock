@@ -3,10 +3,9 @@ import type { Logger } from "winston";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import { isNonEmpty } from "../utils/utils";
 
-type HashKey = "loginSHA256" | "loginV2SHA256" | "categorySHA256" | "searchSHA256" | "wishlistSHA256" | "addProductSHA256";
+type HashKey = "loginV2SHA256" | "categorySHA256" | "searchSHA256" | "wishlistSHA256" | "addProductSHA256";
 
 const OPERATION_TO_CONFIG_KEY: Record<string, HashKey> = {
-  LoginProfileUser: "loginSHA256",
   InitiateLoginTransaction: "loginV2SHA256",
   CategoryV4: "categorySHA256",
   SearchV4: "searchSHA256",
@@ -67,11 +66,7 @@ export async function detectQueryHashes(page: Page, logger: Logger): Promise<Map
 }
 
 export async function applyDetectedQueryHashes(page: Page, storeConfiguration: StoreConfiguration, logger: Logger): Promise<void> {
-  // Only one of the two login hashes is used, depending on the login method
-  const unusedLoginKey: HashKey = storeConfiguration.use_new_login === true ? "loginSHA256" : "loginV2SHA256";
-  const missingEntries = Object.entries(OPERATION_TO_CONFIG_KEY).filter(
-    ([, key]) => key !== unusedLoginKey && !isNonEmpty(storeConfiguration[key]),
-  );
+  const missingEntries = Object.entries(OPERATION_TO_CONFIG_KEY).filter(([, key]) => !isNonEmpty(storeConfiguration[key]));
   if (missingEntries.length === 0) {
     return;
   }
