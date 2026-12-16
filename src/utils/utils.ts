@@ -52,6 +52,7 @@ export function createLogger(): Logger {
 
   return createWinstonLogger({
     transports: [
+      // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- winston types File/Console as interfaces, not classes
       new transports.File({
         filename: "stockshock.log",
         format: format.combine(
@@ -63,6 +64,7 @@ export function createLogger(): Logger {
           customLogFormat,
         ),
       }),
+      // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- winston types File/Console as interfaces, not classes
       new transports.Console({
         format: format.combine(
           format.colorize(),
