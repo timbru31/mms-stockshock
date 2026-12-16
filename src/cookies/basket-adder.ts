@@ -139,11 +139,11 @@ export class BasketAdder {
 
   private async collectCookie(productId: string, cookies: string[]): Promise<void> {
     try {
-      const { browser } = this.browserManager;
-      if (!browser) {
-        throw new Error("Browser is undefined");
+      const { page } = this.browserManager;
+      if (!page) {
+        throw new Error("Page is undefined");
       }
-      const browserCookies = await browser.cookies();
+      const browserCookies = await page.context().cookies();
       const basketCookie = browserCookies.find((cookie) => cookie.name === "r");
       if (basketCookie) {
         cookies.push(basketCookie.value);

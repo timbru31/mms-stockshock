@@ -210,9 +210,9 @@ async function main(): Promise<void> {
   const state = { shouldRun: true };
   registerProcessHandlers(runtime, state);
 
-  if (!(await browserManager.launchPuppeteer(args.headless, args.sandbox, args.shmUsage))) {
+  if (!(await browserManager.launchBrowser(args.headless, args.sandbox, args.shmUsage))) {
     for (const notifier of notifiers) {
-      await notifier.notifyAdmin("⚡️ Puppeteer could not be launched, restarting!");
+      await notifier.notifyAdmin("⚡️ Browser could not be launched, restarting!");
     }
     process.kill(process.pid, "SIGINT");
   }

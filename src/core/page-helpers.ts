@@ -1,4 +1,4 @@
-import type { Page } from "puppeteer";
+import type { Page } from "patchright";
 import type { Logger } from "winston";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import { isNonEmpty, setGraphQLClientVersion } from "../utils/utils";
@@ -34,7 +34,7 @@ export async function resolveGraphQLClientVersion(
 // See https://intoli.com/blog/making-chrome-headless-undetectable/
 export async function patchHairlineDetection(page: Page | undefined, logger: Logger): Promise<void> {
   try {
-    await page?.evaluateOnNewDocument(() => {
+    await page?.addInitScript(() => {
       // Store the existing descriptor
       const elementDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
 
