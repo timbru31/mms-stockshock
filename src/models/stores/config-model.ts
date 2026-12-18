@@ -15,7 +15,6 @@ export interface ConfigModel {
 export interface StoreConfiguration {
   // User data
   accounts: string[][];
-  use_new_login?: boolean;
 
   // Categories to check
   categories?: string[];
@@ -95,8 +94,6 @@ export interface StoreConfiguration {
   graphql_version?: string;
 
   // SHA256 hashes for queries
-  loginSHA256: string;
-  // New login method
   loginV2SHA256: string;
   categorySHA256: string;
   searchSHA256: string;

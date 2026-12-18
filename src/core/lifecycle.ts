@@ -16,7 +16,6 @@ export async function reLoginIfRequired(
   password: string,
   notifiers: Notifier[],
   logger: Logger,
-  newLoginMethod: boolean,
 ): Promise<void> {
   if (browserManager.reLoginRequired) {
     logger.info("Re-Login required!");
@@ -37,7 +36,7 @@ export async function reLoginIfRequired(
     browserManager.reLoginRequired = false;
     browserManager.reLaunchRequired = false;
     logger.info("Fresh context created!");
-    await (newLoginMethod ? browserManager.logInV2(email, password, args.headless) : browserManager.logIn(email, password, args.headless));
+    await browserManager.logIn(email, password, args.headless);
     for (const notifier of notifiers) {
       await notifier.notifyAdmin("🤖 (Re-)Login succeeded, let's hunt");
     }

@@ -133,10 +133,7 @@ async function checkWishlists(runtime: Runtime): Promise<void> {
     }
     logger.info(`💌 Checking wishlist items for account ${email}`);
     try {
-      await Promise.race([
-        reLoginIfRequired(browserManager, args, email, password, notifiers, logger, storeConfig.use_new_login ?? false),
-        sleep(loginRaceTimeout),
-      ]);
+      await Promise.race([reLoginIfRequired(browserManager, args, email, password, notifiers, logger), sleep(loginRaceTimeout)]);
     } catch (error: unknown) {
       await notifyAdmins(notifiers, `⚡️ Boop, I'm alive but checking wishlist for ${email} errored`, error);
       continue;
