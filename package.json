@@ -37,7 +37,7 @@
     "yargs": "^18.2.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/user-agents": "^1.0.4",
     "@types/ws": "^8.18.2",
     "@types/yargs": "^17.0.33",
