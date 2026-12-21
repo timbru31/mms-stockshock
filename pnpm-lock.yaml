@@ -204,8 +204,8 @@ importers:
         specifier: ^1.65.2
         version: 1.65.2
       proxy-chain:
-        specifier: ^3.0.3
-        version: 3.0.3
+        specifier: ^3.0.4
+        version: 3.0.4
       telegraf:
         specifier: ^4.16.3
         version: 4.16.3
@@ -1203,8 +1203,8 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  proxy-chain@3.0.3:
-    resolution: {integrity: sha512-okxE6QDZKsagndl1iUY86+1xPqfZUd8JLQn5JRa/1PpzCVwwprFK/Uc3++78UIBvBOdbeXbdBZLqd3IqpE7ypA==}
+  proxy-chain@3.0.4:
+    resolution: {integrity: sha512-ELQ2fAH5Ctmxjk7e96Ox7JpGRhdA13kZFpFdV8BCB2UfGiNFzKKSKwWqNTxWA39uQM6oCVr7VbEpq3SrwPAzHQ==}
     engines: {node: '>=20.11'}
 
   readable-stream@3.6.2:
@@ -2200,7 +2200,7 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  proxy-chain@3.0.3:
+  proxy-chain@3.0.4:
     dependencies:
       socks: 2.8.11
       socks-proxy-agent: 10.1.0
