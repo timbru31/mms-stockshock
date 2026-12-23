@@ -3,12 +3,12 @@ import { Server } from "proxy-chain";
 import { chromium, type Browser, type LaunchOptions, type Page } from "patchright";
 import UserAgent from "user-agents";
 import type { Logger } from "winston";
-import type { LoginResponse } from "../models/api/login-response";
 import type { Response } from "../models/api/response";
 import type { Notifier } from "../models/notifier";
 import type { StoreConfiguration } from "../models/stores/config-model";
 import type { Store } from "../models/stores/store";
-import { buildLoginRequest, buildLoginV2Request } from "./login-requests";
+import { applyDetectedQueryHashes } from "./hash-detector";
+import { buildLoginRequest } from "./login-requests";
 import { patchHairlineDetection, resolveGraphQLClientVersion } from "./page-helpers";
 import { fetchInBrowser, hasErrors, isSuccessfulResponse, type GraphQLRequest, type GraphQLResponse } from "../utils/graphql";
 import { HTTPStatusCode } from "../utils/http";
@@ -67,15 +67,7 @@ export class BrowserManager {
   }
 
   async logIn(email: string, password: string, headless = true): Promise<void> {
-    await this.performLogin("Login", () => buildLoginRequest(this.store, email, password, this.storeConfiguration.loginSHA256), headless);
-  }
-
-  async logInV2(email: string, password: string, headless = true): Promise<void> {
-    await this.performLogin(
-      "LoginV2",
-      () => buildLoginV2Request(this.store, email, password, this.storeConfiguration.loginV2SHA256),
-      headless,
-    );
+    await this.performLogin("Login", () => buildLoginRequest(this.store, email, password, this.storeConfiguration.loginV2SHA256), headless);
   }
 
   private async performLogin(query: string, buildRequest: () => GraphQLRequest, headless: boolean): Promise<void> {
@@ -85,10 +77,10 @@ export class BrowserManager {
       throw new Error(`Browser context not initialized! ${this.page ? "Browser" : "Page"} is undefined.`);
     }
 
-    let res: GraphQLResponse<LoginResponse>;
+    let res: GraphQLResponse<Response>;
     try {
       res = await Promise.race([
-        this.page.evaluate(fetchInBrowser<LoginResponse>, buildRequest()),
+        this.page.evaluate(fetchInBrowser<Response>, buildRequest()),
         sleep(this.loginRaceTimeout, {
           status: HTTPStatusCode.Timeout,
           body: { errors: "Timeout" },
@@ -245,6 +237,7 @@ export class BrowserManager {
         this.rotateProxy();
         return false;
       }
+      await applyDetectedQueryHashes(this.page, this.storeConfiguration, this.logger);
     } catch (error: unknown) {
       this.logger.error("Unable to visit start page..., %O", error);
       this.rotateProxy();
