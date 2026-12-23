@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1190.0
-        version: 3.1190.0
+        specifier: ^3.1191.0
+        version: 3.1191.0
       '@colors/colors':
         specifier: ^1.6.1
         version: 1.6.1
@@ -258,8 +258,8 @@ importers:
 
 packages:
 
-  '@aws-sdk/client-dynamodb@3.1190.0':
-    resolution: {integrity: sha512-BzZMxqSYw2TGWhMHlwviEaKvZl0O14I15A+CpUPdE/2T/Z2g8KOJUHJzZNs8nUoIlAmzrCgpSWnbJXLjWbk1tw==}
+  '@aws-sdk/client-dynamodb@3.1191.0':
+    resolution: {integrity: sha512-jeA+Y6Q7bnsg0a5oX0EIWoP/m9Q4MgYbFlnN8ODjzi+IJ2zSmyh6JEhI15NzqPKTurxOg2pvHZqjYNVoog8/Kw==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/core@3.982.0':
@@ -1367,7 +1367,7 @@ packages:
 
 snapshots:
 
-  '@aws-sdk/client-dynamodb@3.1190.0':
+  '@aws-sdk/client-dynamodb@3.1191.0':
     dependencies:
       '@aws-sdk/core': 3.982.0
       '@aws-sdk/credential-provider-node': 3.973.0
