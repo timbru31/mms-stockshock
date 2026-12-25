@@ -27,7 +27,7 @@
     "@inquirer/prompts": "^10.0.1",
     "date-fns": "^4.4.0",
     "discord.js": "^14.28.1",
-    "patchright": "^1.66.0",
+    "patchright": "^1.66.1",
     "proxy-chain": "^3.0.4",
     "telegraf": "^4.16.3",
     "toml": "^5.0.1",
