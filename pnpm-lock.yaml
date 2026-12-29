@@ -213,8 +213,8 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
       user-agents:
-        specifier: ^2.1.280
-        version: 2.1.280
+        specifier: ^2.1.281
+        version: 2.1.281
       winston:
         specifier: ^3.19.0
         version: 3.19.0
@@ -1307,8 +1307,8 @@ packages:
     resolution: {integrity: sha512-EvRlUt/QqAEvXdQeRMYUfwOQsfzpDztykrG2owGEE/rBOBoYv9uF39ZzsNDh4lTFHhTr2XOZjKkYgueD12ZmGA==}
     engines: {node: '>=18.17'}
 
-  user-agents@2.1.280:
-    resolution: {integrity: sha512-vo5uB+4Apey9JdygebwXC7zDxxx8p1CIJEmffhZKd/Y9a7kiENx2SkpsKQBTbI7dn6JCS2YGNB4ALwkXIiClcw==}
+  user-agents@2.1.281:
+    resolution: {integrity: sha512-cCQ+gH15Lj4eiYvIz+vvCFo4baejQoCgbMYw6BdYyqwbUC5bZMm7O09GZHm82b+4KmGxJIPQq4jbzsCHLONQhA==}
     engines: {node: '>=18'}
 
   util-deprecate@1.0.2:
@@ -2313,7 +2313,7 @@ snapshots:
 
   undici@6.29.1: {}
 
-  user-agents@2.1.280: {}
+  user-agents@2.1.281: {}
 
   util-deprecate@1.0.2: {}
 
